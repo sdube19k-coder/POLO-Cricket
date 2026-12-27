@@ -14,7 +14,7 @@ namespace Polo.Cricket.Editor
         private const string Model = "Assets/Models/Drive.fbx";
         private const string Output = "Assets/Generated/";
 
-        [MenuItem("POLO/Build drive review")]
+        [MenuItem("POLO/Build match and review")]
         public static void Build()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
@@ -69,7 +69,43 @@ namespace Polo.Cricket.Editor
             const string path = Output + "Drive.unity";
             if (!EditorSceneManager.SaveScene(scene, path))
                 throw new InvalidOperationException("Could not save the review scene.");
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(path, true) };
+            // Save a separate playable scene. The inspection scene remains available.
+            UnityEngine.Object.DestroyImmediate(review.gameObject);
+            var striker = UnityEngine.Object.Instantiate(model);
+            striker.name = "Batter clock";
+            model.name = "Delivery clock";
+            var match = new GameObject("Quick Over").AddComponent<QuickMatch>();
+            match.field = animator;
+            match.batter = striker.GetComponent<Animator>();
+            match.lens = Camera.main;
+            foreach (var part in striker.GetComponentsInChildren<Renderer>())
+                part.enabled = part.name.StartsWith("Striker", StringComparison.Ordinal);
+            foreach (var part in model.GetComponentsInChildren<Renderer>())
+            {
+                if (part.name.StartsWith("Striker", StringComparison.Ordinal))
+                    part.enabled = false;
+                if (part.name == "SeamerBall")
+                    match.bakedBall = part as SkinnedMeshRenderer;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(part);
+            }
+            if (!match.bakedBall)
+                throw new InvalidOperationException("Expected the single-bone SeamerBall skin.");
+            match.ballBoneIndex = Array.FindIndex(match.bakedBall.bones, bone => bone && bone.name == "Ball");
+            if (match.ballBoneIndex < 0)
+                throw new InvalidOperationException("Missing animated ball bone.");
+            var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            ball.name = "Match ball";
+            UnityEngine.Object.DestroyImmediate(ball.GetComponent<Collider>());
+            ball.GetComponent<Renderer>().sharedMaterial = match.bakedBall.sharedMaterial;
+            ball.transform.localScale = Vector3.one * .072f;
+            match.liveBall = ball.transform;
+            const string playable = Output + "QuickOver.unity";
+            if (!EditorSceneManager.SaveScene(scene, playable))
+                throw new InvalidOperationException("Could not save the quick match.");
+            EditorBuildSettings.scenes = new[] {
+                new EditorBuildSettingsScene(playable, true),
+                new EditorBuildSettingsScene(path, true)
+            };
             AssetDatabase.SaveAssets();
         }
 

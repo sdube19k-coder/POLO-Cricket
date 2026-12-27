@@ -1,5 +1,6 @@
 """Render a continuous perspective view to inspect the whole delivery in context."""
 
+import sys
 from pathlib import Path
 
 import bpy
@@ -18,7 +19,8 @@ camera.rotation_euler = (
     (Vector((0.22, 0.5, 1.12)) - camera.location).to_track_quat("-Z", "Y").to_euler()
 )
 scene.camera = camera
-for frame in range(2, 169, 2):
+quick = "--quick" in sys.argv
+for frame in [] if quick else range(2, 169, 2):
     scene.frame_set(frame)
     scene.render.filepath = str(root / f"Review/frames/Pitch{frame:03d}.png")
     bpy.ops.render.render(write_still=True)
@@ -31,5 +33,12 @@ scene.render.image_settings.file_format = "FFMPEG"
 scene.render.ffmpeg.format = "MPEG4"
 scene.render.ffmpeg.codec = "H264"
 scene.render.ffmpeg.constant_rate_factor = "HIGH"
-scene.render.filepath = str(root / "Review/Drive60.mp4")
+if quick:
+    # A successful drive at the 1.30x prototype pace. Preserve the original study.
+    scene.render.frame_map_old = 130
+    scene.render.frame_map_new = 100
+    scene.frame_end = 118
+scene.render.filepath = str(
+    root / "Review" / ("QuickDrive.mp4" if quick else "Drive60.mp4")
+)
 bpy.ops.render.render(animation=True)

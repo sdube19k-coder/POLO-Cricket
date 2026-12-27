@@ -22,3 +22,7 @@ The Unity 6000.3.31f1 LTS installer on E passed the release checksum and Windows
 - Original timing changes use clamped splines, delayed wrist release, a planted lead foot, rear heel lift, independent hip and shoulder turns and bowler recovery.
 - Ball speed along the shot comes from a one-dimensional collision model. Masses and restitution are tunable prototype assumptions. The pitch surface is 12 mm above the origin. Ground checks sample the ball at 480 Hz and include bowler and wicket clearance for this shot.
 - The MP4 is the main full-speed reference. GIFs are for pose review. The runtime still plays a single fixed delivery. Live timing, off-centre hits, spin and dynamically detected collisions are future work.
+
+## Quick over implementation
+
+The owner approved the smoothness for gameplay prototyping, requested a faster pace, and reserved character refinement for later. One over, one drive and 1.3x speed are provisional design decisions. The standalone C# tests passed at 30, 60 and 120 simulated FPS, including timing thresholds, repeated deliveries and no input. The Unity editor installation was cancelled at Windows elevation. The scene generator and runtime integration remain uncompiled and unverified in Unity. Next verify input, camera, avatar bindings, ball clearance, timing on devices and pause behavior. The Blender speed preview is generated with Art/delivery.py -- --quick.

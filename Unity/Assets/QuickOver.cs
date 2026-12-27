@@ -1,0 +1,87 @@
+using System;
+
+namespace Polo.Cricket
+{
+    /// <summary>One delivery clock in source frames. Independent of render rate and character art.</summary>
+    public sealed class QuickOver
+    {
+        public const double Contact = 84, Bounce = 73, End = 154;
+        public const double FramesPerSecond = 78; // 1.3x the original 60 Hz take.
+        const double Ready = 69;
+        double? tap;
+        public double Frame { get; private set; } = 1;
+        public int Balls { get; private set; }
+        public int Runs { get; private set; }
+        public int Wickets { get; private set; }
+        public int LastRuns { get; private set; }
+        public string Feedback { get; private set; } = "";
+        public bool Finished => Balls == 6 && Frame >= End;
+        public bool CanSwing => Frame >= 39 && Frame < Contact && !tap.HasValue;
+        public bool Missed => Frame >= Contact && LastRuns == 0;
+
+        public void Swing()
+        {
+            if (CanSwing) tap = Frame;
+        }
+
+        public double BatFrame
+        {
+            get
+            {
+                // Ease into the loaded pose. A successful input reaches contact
+                // on the ball clock even when the player's timing is marginal.
+                if (Frame < Ready)
+                {
+                    double t = Frame / Ready;
+                    return Frame + 0.14 * Ready * t * t * (1 - t);
+                }
+                if (!tap.HasValue)
+                {
+                    double back = Math.Max(0, (Frame - 99) / (End - 99));
+                    return Ready - (Ready - 1) * back * back * (3 - 2 * back);
+                }
+                double error = tap.Value - Bounce;
+                double start = Math.Max(Ready, tap.Value);
+                double hit = Math.Abs(error) <= 6 ? Contact : Contact + Math.Max(-7, error * .55);
+                if (Frame <= start) return Ready;
+                if (Frame >= hit) return Math.Min(167, Contact + (Frame - hit) * 83 / (End - hit));
+                double u = (Frame - start) / (hit - start);
+                return Ready + (Contact - Ready) * u * u * (2 - u);
+            }
+        }
+
+        public void Advance(double seconds)
+        {
+            if (seconds <= 0 || Finished) return;
+            double remaining = seconds * FramesPerSecond;
+            while (remaining > 0 && !Finished)
+            {
+                double before = Frame;
+                double step = Math.Min(remaining, End - before);
+                Frame += step;
+                remaining -= step;
+                if (before < Contact && Frame >= Contact) Resolve();
+                if (Frame >= End && Balls < 6)
+                {
+                    Frame = 1;
+                    tap = null;
+                    LastRuns = 0;
+                    Feedback = "";
+                }
+            }
+        }
+
+        void Resolve()
+        {
+            double error = (tap ?? double.PositiveInfinity) - Bounce;
+            double gap = Math.Abs(error);
+            LastRuns = gap <= 2 ? 4 : gap <= 4 ? 2 : gap <= 6 ? 1 : 0;
+            Feedback = !tap.HasValue ? "Bowled" : gap > 6 ?
+                (error < 0 ? "Too early" : "Too late") :
+                LastRuns == 4 ? "Perfect drive" : "On the bat";
+            Balls++;
+            Runs += LastRuns;
+            if (LastRuns == 0) Wickets++;
+        }
+    }
+}

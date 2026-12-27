@@ -2,7 +2,9 @@
 
 [Master brief](AGENTS.md) · [60 fps film](Review/Drive60.mp4) · [Full delivery](Review/Pitch.gif) · [Batting](Review/Drive.gif) · [Bowling](Review/Delivery.gif) · [Motion sheet](Review/Motion.jpg)
 
-The first milestone is in review. This is a scripted 3D animation study, with no player input for shot timing or score yet. Keep the scope to one shot until the animation passes review.
+[Quick pace preview](Review/QuickDrive.mp4) shows a Blender timing reference. The Unity prototype adds a six-ball over using the same original drive. Open POLO → Build match and review, then press Play in QuickOver. Use a tap, mouse click or Space near the bounce. Misses count as wickets. The over continues for six deliveries. Back pauses and New over restarts.
+
+QuickOver.cs owns timing and scoring. QuickMatch.cs samples the two clocks and displays the match. The 1.3x speed and timing bands are initial tuning choices. Run ./Tools/TestMatch.ps1 for standalone C# tests. The score is timing-based, with no live fielding simulation. The first pass uses two instances of the rig with separate visible meshes. Profile and split these before shipping. Refine the characters separately and preserve the clip markers and bone bindings.
 
 ## Reproduce the Blender study
 
@@ -30,7 +32,7 @@ The script accepts -Blender with a different executable path. Preview encoding n
 
 ## Unity review procedure
 
-Target Unity 6000.3.31f1 LTS with Android Build Support, its matching SDK/NDK and OpenJDK. Open the Unity subfolder after activating an appropriate license. Allow package resolution, then run **POLO → Build drive review** and enter Play. The tool writes Assets/Generated and sets the build scene list to the review scene. Use a clean working tree before regenerating. Commit Unity-generated .meta and lock files after first successful import.
+Target Unity 6000.3.31f1 LTS with Android Build Support, its matching SDK/NDK and OpenJDK. Open the Unity subfolder after activating an appropriate license. Allow package resolution, then run **POLO → Build match and review** and enter Play. The tool writes Assets/Generated and sets the build scene list to the match followed by the review scene. Use a clean working tree before regenerating. Commit Unity-generated .meta and lock files after first successful import.
 
 Check that the characters are upright, both skeletons animate together, the ball touches the front face at Contact, and the kits use URP shaders. Inspect all views at quarter speed. Back / Pause and Android Escape toggle playback. This first viewer uses the legacy input API, so select Input Manager or Both if needed. Test on devices before drawing performance conclusions. iOS uses the same assets and scripts and needs a Mac and Xcode for build and signing.
 
