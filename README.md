@@ -1,12 +1,12 @@
 # POLO CRICKET · straight-drive study
 
-[Master brief](AGENTS.md) · [Full delivery](Review/Pitch.gif) · [Batting](Review/Drive.gif) · [Bowling](Review/Delivery.gif) · [Motion sheet](Review/Motion.jpg)
+[Master brief](AGENTS.md) · [60 fps film](Review/Drive60.mp4) · [Full delivery](Review/Pitch.gif) · [Batting](Review/Drive.gif) · [Bowling](Review/Delivery.gif) · [Motion sheet](Review/Motion.jpg)
 
 The first milestone is in review. This is a scripted 3D animation study, with no player input for shot timing or score yet. Keep the scope to one shot until the animation passes review.
 
 ## Reproduce the Blender study
 
-Open Art/Drive.blend in Blender 5.2.2. Frame 84 is the contact pose. Use the Front, Side and Release cameras and play frames 1–168 at 60 fps. The Pitch GIF runs at normal speed. The detail GIFs sample alternate frames at approximately half speed. The batting GIF also holds at contact.
+Open Art/Drive.blend in Blender 5.2.2. Frame 84 is the contact pose. Use the Front, Side and Release cameras and play frames 1–168 at 60 fps. The Pitch GIF runs at normal speed. The batting GIF samples every frame at half speed. The bowling GIF plays at 25 fps. The MP4 uses all 168 frames at the native 60 fps.
 
 From the repository root in PowerShell, run the following. The full build replaces generated Blender, FBX and preview files. Keep edits in the source scripts or save manual art separately.
 
@@ -19,7 +19,7 @@ The script accepts -Blender with a different executable path. Preview encoding n
 
 | Source | Responsibility |
 | --- | --- |
-| Art/motion.py | Hermite swing curves, two-link joint solve and piecewise ballistic delivery |
+| Art/motion.py | Clamped cubic swing curves, two-link joint solve, impact and ground motion |
 | Art/poses.py | Anatomical endpoints, hand constraints, foot plants and equipment |
 | Art/uniform.py | Tapered mesh profiles |
 | Art/build.py | Mesh skinning, skeletal bake, stadium, cameras, FBX and renders |
@@ -36,7 +36,7 @@ Check that the characters are upright, both skeletons animate together, the ball
 
 ## Animation review criteria
 
-The delivery leaves the hand at frame 39, bounces at 73 and reaches the blade at 84. Coordinates are metres with Blender Z up. The outgoing velocity is authored. There is no live collision response. Test at fractional frames for hand drift and mesh intersections in Unity. The loop resets the outgoing ball to the bowler.
+The delivery leaves the hand at frame 39, bounces at 73 and reaches the blade at 84. Coordinates are metres with Blender Z up. The normal exit speed uses bat velocity, incoming speed and a simplified restitution model. Vertical and lateral launch components are tuned for this one shot. Ground motion uses gravity, diminishing bounces and rolling resistance. Impact timing remains authored and baked into the FBX. Test at fractional frames for hand drift and mesh intersections in Unity. The loop resets the outgoing ball to the bowler.
 
 The independent rigid bone sections and mitts are for blocking. Refine shoulder and wrist articulation, finger grip, torso deformation, gaze, bowler gather and follow-through. Check silhouette and balance with an animator or cricket coach before treating this as final. Animation Rigging and Cinemachine are listed for subsequent integration. Current playback uses baked poses and direct cameras. No further shots before approval.
 

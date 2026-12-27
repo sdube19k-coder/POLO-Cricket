@@ -16,3 +16,9 @@ Reused Blender 5.2.2 LTS, Git 2.55, Python 3.12, VS Code and existing Android to
 - Next gate is an activated editor, actual Unity playback and frame review. Retain one shot until approval. The brief in AGENTS.md governs future phases.
 
 The Unity 6000.3.31f1 LTS installer on E passed the release checksum and Windows Authenticode signature check. Hub activation remains unverified. Android module license consent is pending.
+
+## Motion revision 2
+
+- Original timing changes use clamped splines, delayed wrist release, a planted lead foot, rear heel lift, independent hip and shoulder turns and bowler recovery.
+- Ball speed along the shot comes from a one-dimensional collision model. Masses and restitution are tunable prototype assumptions. The pitch surface is 12 mm above the origin. Ground checks sample the ball at 480 Hz and include bowler and wicket clearance for this shot.
+- The MP4 is the main full-speed reference. GIFs are for pose review. The runtime still plays a single fixed delivery. Live timing, off-centre hits, spin and dynamically detected collisions are future work.

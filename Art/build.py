@@ -102,7 +102,9 @@ def actor(name, batting):
             )
             if key.startswith("Grid"):
                 ref = V((0, 1, 0))
-            if key in ("Jersey", "Waist"):
+            if key == "Jersey":
+                ref = pose["RSleeve"][0] - pose["LSleeve"][0]
+            elif key == "Waist":
                 ref = pose["RThigh"][0] - pose["LThigh"][0]
             elif key.endswith("Pad"):
                 ref = pose[key[0] + "Rib2"][0] - pose[key[0] + "Rib-2"][0]
@@ -172,7 +174,7 @@ for label, pos, target in [
     cam.name = label
     cam.rotation_euler = (V(target) - cam.location).to_track_quat("-Z", "Y").to_euler()
     cam.data.type = "ORTHO"
-    cam.data.ortho_scale = 3.1
+    cam.data.ortho_scale = 3.35
 scene.camera = bpy.data.objects["Front"]
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / "Art/Drive.blend"))
 for label, frames in [
@@ -190,7 +192,7 @@ scene.render.resolution_x = scene.render.resolution_y = 352
 scene.display.render_aa = "FXAA"
 for label in ("Side", "Front", "Release"):
     scene.camera = bpy.data.objects[label]
-    for frame in range(3, 70, 2) if label == "Release" else range(32, 157, 2):
+    for frame in range(3, 70) if label == "Release" else range(32, 157):
         scene.frame_set(frame)
         scene.render.filepath = str(ROOT / f"Review/frames/{label}{frame:03d}.png")
         bpy.ops.render.render(write_still=True)

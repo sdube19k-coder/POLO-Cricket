@@ -12,12 +12,23 @@ def player(f, batting):
         parts[name] = (a, b, width, color, shape)
 
     if batting:
-        step = ease(f, 50, 78) - ease(f, 124, 155)
-        load = ease(f, 32, 65) - ease(f, 68, 88)
-        turn = ease(f, 70, 96) - ease(f, 116, 156)
-        hips = V((0.02 + 0.055 * step, 0.19 * step - 0.05 * load, 0.92 - 0.09 * step))
+        step = ease(f, 46, 76) - ease(f, 124, 155)
+        load = ease(f, 32, 65) - ease(f, 62, 87)
+        turn = ease(f, 68, 100) - ease(f, 116, 156)
+        # Pelvis initiates rotation before the shoulders. Compress into the
+        # planted leg, then extend through the arc as the wrists release.
+        shift = ease(f, 60, 92) - ease(f, 116, 151)
+        push = ease(f, 77, 101) - ease(f, 110, 144)
+        hips = V(
+            (
+                0.02 + 0.055 * step,
+                0.24 * shift - 0.065 * load,
+                0.92 - 0.115 * step + 0.047 * push - 0.025 * load,
+            )
+        )
+        pelvis = radians(74 + 13 * load - 59 * (ease(f, 59, 89) - ease(f, 120, 155)))
         yaw = radians(74 + 21 * load - 67 * turn)
-        lean = V((0.13, 0.13 * step, 0.47 - 0.05 * step))
+        lean = V((0.13, 0.15 * step - 0.045 * push, 0.47 - 0.05 * step + 0.04 * push))
         grip, angle = swing(f)
         shaft = V((0, sin(angle), -cos(angle)))
         segment("Handle", grip - shaft * 0.16, grip + shaft * 0.16, 0.021, "ink")
@@ -37,7 +48,7 @@ def player(f, batting):
             "mint",
             "box",
         )
-        ball = flight(f)
+
     else:
         # Short delivery stride with planted lead foot and trailing leg recovery.
         drive = ease(f, 7, 35)
@@ -47,8 +58,14 @@ def player(f, batting):
         height = 0.083 + sqrt(0.87**2 - ((lead - trail) / 2) ** 2)
         hips = V((0.61, (lead + trail) / 2, height))
         yaw = radians(180 - 36 * sin(pi * drive) + 42 * follow)
-        lean = V((0, -0.09 - 0.28 * follow, 0.49 - 0.18 * follow))
-        arc = radians(-185 + 370 * ease(f, 22, 56))
+        fold = ease(f, 39, 62) - 0.75 * ease(f, 65, 111)
+        lean = V((0, -0.09 - 0.28 * fold, 0.49 - 0.18 * fold))
+        arc = radians(
+            -185
+            + 370 * ease(f, 27, 51)
+            - 43 * (1 - ease(f, 1, 27))
+            + 31 * (ease(f, 51, 68) - ease(f, 68, 106))
+        )
         hand = V(
             (
                 0.44,
@@ -69,6 +86,9 @@ def player(f, batting):
         "Waist", hips - V((0, 0, 0.09)), hips + V((0, 0, 0.09)), (0.18, 0.14), "ink"
     )
     head = chest + V((0.025 if batting else 0, 0.065 if batting else -0.08, 0.18))
+    if batting:
+        watch = ease(f, 45, 84) - ease(f, 86, 112)
+        head += V((0.04, 0.052, -0.052)) * watch
     face = V((0, 1 if batting else -1, 0))
     up = V((0, 0, 1))
     segment("Neck", chest, head, 0.078, "skin")
@@ -122,12 +142,16 @@ def player(f, batting):
                 "ink",
                 "box",
             )
-        hip = hips + right * 0.095 * s
+        hip = (
+            hips + (V((cos(pelvis), -sin(pelvis), 0)) if batting else right) * 0.095 * s
+        )
         shoulder = chest + right * 0.163 * s
+        if batting:
+            shoulder.z += s * (0.033 * load - 0.055 * shift + 0.075 * push)
         if not batting and s > 0:
             shoulder.z += 0.23 * (ease(f, 29, 39) - ease(f, 39, 50))
         if batting:
-            lift = sin(pi * step) if s < 0 else 0
+            lift = sin(pi * step) if s < 0 else 0.53 * push
             foot = V(
                 (
                     0.07 if s < 0 else -0.05,
@@ -136,6 +160,8 @@ def player(f, batting):
                 )
             )
             toe = V((0.075, 0.14, 0)) if s < 0 else V((0.15, 0.03, 0))
+            if s > 0:
+                toe.z = -0.09 * lift
             wrist = grip + shaft * 0.062 * s
             pole = V((-0.4, -s, -0.65))
         else:
@@ -151,7 +177,14 @@ def player(f, batting):
             wrist = (
                 hand
                 if s > 0
-                else shoulder + V((0.18, -0.32, 0.56 - 1.09 * ease(f, 18, 42)))
+                else shoulder
+                + V(
+                    (
+                        0.18,
+                        -0.32,
+                        0.56 - 1.09 * ease(f, 18, 42) - 0.57 * (1 - ease(f, 1, 21)),
+                    )
+                )
             )
             pole = V((s, 0.4, -1))
             if s > 0 and f != RELEASE:
@@ -199,8 +232,8 @@ def player(f, batting):
         segment(side + "Arm", elbow, wrist, 0.057, "skin")
         segment(
             side + "Glove",
-            wrist - up * 0.072,
-            wrist + up * 0.072,
+            wrist - (shaft if batting else up) * 0.072,
+            wrist + (shaft if batting else up) * 0.072,
             0.066,
             "ivory" if batting else "skin",
         )
