@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $compiler = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\2022\BuildTools\MSBuild\Current\Bin\Roslyn\csc.exe'
 $test = Join-Path $env:TEMP 'PoloQuickOverTests.exe'
-& $compiler /nologo "/out:$test" "$PSScriptRoot/../Unity/Assets/QuickOver.cs" "$PSScriptRoot/QuickOverTests.cs"
+& $compiler /nologo "/out:$test" "$PSScriptRoot/../Unity/Assets/QuickOver.cs" "$PSScriptRoot/../Unity/Assets/MatchSession.cs" "$PSScriptRoot/../Unity/Assets/DriveFlight.cs" "$PSScriptRoot/QuickOverTests.cs"
 if ($LASTEXITCODE) { throw 'Compilation failed' }
 & $test
 if ($LASTEXITCODE) { throw 'Tests failed' }

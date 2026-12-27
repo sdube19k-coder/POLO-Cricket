@@ -26,3 +26,11 @@ The Unity 6000.3.31f1 LTS installer on E passed the release checksum and Windows
 ## Quick over implementation
 
 The owner approved the smoothness for gameplay prototyping, requested a faster pace, and reserved character refinement for later. One over, one drive and 1.3x speed are provisional design decisions. The standalone C# tests passed at 30, 60 and 120 simulated FPS, including timing thresholds, repeated deliveries and no input. The Unity editor installation was cancelled at Windows elevation. The scene generator and runtime integration remain uncompiled and unverified in Unity. Next verify input, camera, avatar bindings, ball clearance, timing on devices and pause behavior. The Blender speed preview is generated with Art/delivery.py -- --quick.
+
+## Offline match checkpoint
+
+Unity 6000.3.31f1 is installed under E:\POLO\Editor. The earlier installer cancellation was resolved. Unity found no active Editor license in two batch attempts. No APK or Unity playback has been verified. Android module consent and installation remain pending.
+
+Seven runtime scripts compile with warnings as errors against the installed .NET and Unity assemblies. Editor API compilation also passes excluding MobileRendering.cs, which needs resolved URP assemblies. Standalone simulation tests cover 30/60/120 Hz, scoring boundaries, no input, pause, replay isolation, crowd return, chase, 10 wickets, 18 balls and post-contact travel. Run Tools/BuildUnity.ps1 after activation to check FBX import, rig scale, scene references and impact clearance. Check actual input, camera, crowd and performance on a device.
+
+Current tuning uses a 12-run chase, a three-over challenge, local best score and pace variation. These are adjustable prototype choices. The original character assets are unchanged. The crowd is a single low-detail section with grouped motion. Automated mobile signing, store releases and online services are outside this checkpoint.

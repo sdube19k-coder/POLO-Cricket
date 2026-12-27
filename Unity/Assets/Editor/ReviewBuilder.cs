@@ -4,12 +4,12 @@ using UnityEditor;
 using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
+
+
 
 namespace Polo.Cricket.Editor
 {
-    public static class ReviewBuilder
+    public static partial class ReviewBuilder
     {
         private const string Model = "Assets/Models/Drive.fbx";
         private const string Output = "Assets/Generated/";
@@ -18,7 +18,7 @@ namespace Polo.Cricket.Editor
         public static void Build()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
-                return;
+                throw new OperationCanceledException("Scene generation cancelled.");
             if (!AssetDatabase.IsValidFolder("Assets/Generated"))
                 AssetDatabase.CreateFolder("Assets", "Generated");
 
@@ -63,6 +63,7 @@ namespace Polo.Cricket.Editor
             review.lens.fieldOfView = 39;
             PlayerSettings.companyName = "POLO GAMES";
             PlayerSettings.productName = "POLO CRICKET";
+            PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, "com.pologames.polocricket.dev");
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Android,
                 ScriptingImplementation.IL2CPP);
@@ -134,18 +135,6 @@ namespace Polo.Cricket.Editor
             }
         }
 
-        private static void ConfigureRendering()
-        {
-            var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(Output + "Mobile.asset");
-            if (!pipeline)
-            {
-                var renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
-                AssetDatabase.CreateAsset(renderer, Output + "Forward.asset");
-                pipeline = UniversalRenderPipelineAsset.Create(renderer);
-                AssetDatabase.CreateAsset(pipeline, Output + "Mobile.asset");
-            }
-            GraphicsSettings.defaultRenderPipeline = pipeline;
-            QualitySettings.renderPipeline = pipeline;
-        }
+        static partial void ConfigureRendering();
     }
 }

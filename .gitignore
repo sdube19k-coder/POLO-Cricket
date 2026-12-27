@@ -11,3 +11,4 @@ Review/frames/
 *.sln
 .ruff_cache/
 Review/check.jpg
+Unity/Builds/

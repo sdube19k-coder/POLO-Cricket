@@ -8,14 +8,47 @@ namespace Polo.Cricket
         public const double Contact = 84, Bounce = 73, End = 154;
         public const double FramesPerSecond = 78; // 1.3x the original 60 Hz take.
         const double Ready = 69;
+        readonly bool varyPace;
+        readonly int limit;
+        public int Target { get; }
+        public int Limit => limit;
+        public double Pace { get; private set; } = FramesPerSecond;
+        public double? TapFrame => tap;
+        public double Timing => (tap ?? Bounce) - Bounce;
+        public bool Won => Target > 0 && Runs >= Target;
+        bool InningsClosed => Balls >= limit || Won || Wickets >= 10;
+        public QuickOver LastDelivery { get; private set; }
         double? tap;
+
+        public QuickOver(int overs = 1, int target = 0, bool varied = false)
+        {
+            if (overs < 1 || overs > 20 || target < 0)
+                throw new ArgumentOutOfRangeException();
+            limit = overs * 6;
+            Target = target;
+            varyPace = varied;
+        }
+
+        // A replay owns a separate clock. It cannot resolve a ball or mutate the score.
+        public QuickOver Replay()
+        {
+            if (LastDelivery == null) return null;
+            var copy = (QuickOver)LastDelivery.MemberwiseClone();
+            copy.Frame = 32;
+            return copy;
+        }
+
+        public void SeekReplay(double frame)
+        {
+            Frame = Math.Max(1, Math.Min(End, frame));
+        }
         public double Frame { get; private set; } = 1;
         public int Balls { get; private set; }
         public int Runs { get; private set; }
         public int Wickets { get; private set; }
         public int LastRuns { get; private set; }
         public string Feedback { get; private set; } = "";
-        public bool Finished => Balls == 6 && Frame >= End;
+        public bool Finished => InningsClosed && Frame >= End;
         public bool CanSwing => Frame >= 39 && Frame < Contact && !tap.HasValue;
         public bool Missed => Frame >= Contact && LastRuns == 0;
 
@@ -52,18 +85,19 @@ namespace Polo.Cricket
 
         public void Advance(double seconds)
         {
-            if (seconds <= 0 || Finished) return;
-            double remaining = seconds * FramesPerSecond;
+            if (!(seconds > 0) || double.IsInfinity(seconds) || Finished) return;
+            double remaining = seconds;
             while (remaining > 0 && !Finished)
             {
                 double before = Frame;
-                double step = Math.Min(remaining, End - before);
+                double step = Math.Min(remaining * Pace, End - before);
                 Frame += step;
-                remaining -= step;
+                remaining -= step / Pace;
                 if (before < Contact && Frame >= Contact) Resolve();
-                if (Frame >= End && Balls < 6)
+                if (Frame >= End && !InningsClosed)
                 {
                     Frame = 1;
+                    if (varyPace) Pace = FramesPerSecond + ((Balls * 5) % 13 - 6);
                     tap = null;
                     LastRuns = 0;
                     Feedback = "";
@@ -82,6 +116,8 @@ namespace Polo.Cricket
             Balls++;
             Runs += LastRuns;
             if (LastRuns == 0) Wickets++;
+            LastDelivery = (QuickOver)MemberwiseClone();
+            LastDelivery.LastDelivery = null;
         }
     }
 }

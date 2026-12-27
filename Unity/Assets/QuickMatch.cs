@@ -2,21 +2,25 @@ using UnityEngine;
 
 namespace Polo.Cricket
 {
-    /// <summary>Presentation adapter. Character replacements only need the same pose markers.</summary>
+    /// <summary>Connects the shared match simulation to the replaceable character rigs.</summary>
     public sealed class QuickMatch : MonoBehaviour
     {
         public Animator field, batter;
         public Camera lens;
         public SkinnedMeshRenderer bakedBall;
         public int ballBoneIndex;
-        Transform ballBone;
-        Vector3 localCenter;
-        Vector3 BallPosition => ballBone.TransformPoint(localCenter);
         public Transform liveBall;
+        public readonly MatchSession Session = new MatchSession();
+        public int Best { get; private set; }
+        public int FrameRate { get; private set; }
+        Transform ballBone;
+        Vector3 localCenter, contact, forward, side;
+        Vector3 BallPosition => ballBone.TransformPoint(localCenter);
         readonly int state = Animator.StringToHash("Base Layer.Drive");
-        QuickOver over = new QuickOver();
-        bool paused;
-        Vector3 contact, downPitch;
+        MatchHud hud;
+        StandCrowd crowd;
+        ScreenState previous;
+        float crowdBlend;
 
         void Sample(Animator actor, double frame)
         {
@@ -26,87 +30,109 @@ namespace Polo.Cricket
 
         void Start()
         {
-            Application.targetFrameRate = 60;
+            Best = PlayerPrefs.GetInt("challengeBest", 0);
+            SetRate(PlayerPrefs.GetInt("frameRate", 60));
+            hud = gameObject.AddComponent<MatchHud>();
+            hud.Match = this;
             field.speed = batter.speed = 0;
-            // The exported ball is a single rigid skin. Its renderer stays at
-            // the origin, while the bone moves the vertices in bind space.
+            // Read the moving skin in bind space. The renderer origin never moves.
             ballBone = bakedBall.bones[ballBoneIndex];
             localCenter = bakedBall.sharedMesh.bindposes[ballBoneIndex].MultiplyPoint3x4(
                 bakedBall.sharedMesh.bounds.center);
-            // Measure the actual imported pitch direction instead of assuming FBX handedness.
             Sample(field, 39);
             Vector3 release = BallPosition;
             Sample(field, QuickOver.Contact);
             contact = BallPosition;
-            downPitch = Vector3.ProjectOnPlane(release - contact, Vector3.up).normalized;
+            forward = Vector3.ProjectOnPlane(release - contact, Vector3.up).normalized;
+            side = Vector3.Cross(Vector3.up, forward);
+            bakedBall.enabled = false;
+            crowd = gameObject.AddComponent<StandCrowd>();
+            crowd.Build(contact + forward * 9.38f, forward, side);
             Present();
+        }
+
+        public void SetRate(int rate)
+        {
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = FrameRate = rate == 30 ? 30 : 60;
+            PlayerPrefs.SetInt("frameRate", FrameRate);
+        }
+
+        void OnApplicationPause(bool background)
+        {
+            if (background && Session.Screen == ScreenState.Playing) Session.Back();
         }
 
         void Update()
         {
-            if (Input.GetKeyDown(KeyCode.Escape)) paused = !paused;
-            if (paused || over.Finished) return;
-            over.Advance(Mathf.Min(Time.deltaTime, .1f));
-            if (Input.GetKeyDown(KeyCode.Space)) over.Swing();
-            if (Input.GetMouseButtonDown(0) && !BackArea.Contains(
-                new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y)))
-                over.Swing();
+            if (Input.GetKeyDown(KeyCode.Escape)) { Session.Back(); return; }
+            bool swing = Input.GetKeyDown(KeyCode.Space);
+            if (Input.touchCount > 0)
+            {
+                Touch touch = Input.GetTouch(0);
+                swing |= touch.phase == TouchPhase.Began && hud.InPlayArea(touch.position);
+            }
+            else if (Input.GetMouseButtonDown(0)) swing |= hud.InPlayArea(Input.mousePosition);
+            Session.Advance(Mathf.Min(Time.deltaTime, .1f), swing);
+            if (Session.Screen == ScreenState.Result && previous != ScreenState.Result &&
+                Session.Mode == Mode.Challenge && Session.Game.Runs > Best)
+            {
+                Best = Session.Game.Runs;
+                PlayerPrefs.SetInt("challengeBest", Best);
+                PlayerPrefs.Save();
+            }
             Present();
+            previous = Session.Screen;
         }
 
         void Present()
         {
-            Sample(field, over.Frame);
-            Sample(batter, over.BatFrame);
-            float t = Mathf.Max(0, (float)(over.Frame - QuickOver.Contact) / 60);
-            Vector3 side = Vector3.Cross(Vector3.up, downPitch);
-            // The original delivery stays intact until contact. Misses continue
-            // through the crease. Scuffed drives travel less far than a boundary.
-            bakedBall.enabled = false;
+            QuickOver delivery = Session.View;
+            Sample(field, delivery.Frame);
+            Sample(batter, delivery.BatFrame);
+            float after = (float)(delivery.Frame - QuickOver.Contact);
             Vector3 ball = BallPosition;
-            if (over.Missed)
+            if (after >= 0)
             {
-                t = Mathf.Min(.082f, t);
-                ball = contact - downPitch * (22.67f * t) + Vector3.up * (.26f*t - 4.905f*t*t);
-            }
-            else if (over.Frame >= QuickOver.Contact && over.LastRuns < 4)
-            {
-                Vector3 delta = ball - contact;
-                ball -= Vector3.ProjectOnPlane(delta, Vector3.up) * (over.LastRuns == 1 ? .72f : .43f);
+                var shot = new DriveFlight(after / 60, delivery.LastRuns, delivery.Timing);
+                ball = contact + forward * (float)shot.Forward + side * (float)shot.Side
+                    + Vector3.up * (float)shot.Vertical;
             }
             liveBall.position = ball;
 
-            float distance = Mathf.Max(5.5f, 4.2f / lens.aspect);
-            Vector3 origin = contact - downPitch * .5f;
-            lens.transform.position = origin + (side * .42f - downPitch) * distance + Vector3.up * 1.8f;
-            lens.transform.LookAt(origin + Vector3.up * .83f + downPitch * .7f);
+            bool watching = Session.Screen == ScreenState.Crowd;
+            // The audience camera can linger on the previous reaction between deliveries.
+            var reaction = watching ? Session.Game.LastDelivery : delivery;
+            float elapsed = watching ? (float)Session.CrowdTime : after / 60;
+            crowd.React(reaction?.LastRuns ?? -1, elapsed);
+            crowdBlend = Mathf.MoveTowards(crowdBlend, watching ? 1 : 0, Time.deltaTime * 5);
+            if (previous == ScreenState.Crowd && !watching) crowdBlend = 0;
+            FrameCamera(ball, after);
         }
 
-        static Rect BackArea => new Rect(Screen.safeArea.x + 8,
-            Screen.height - Screen.safeArea.yMax + 8, 104, 46);
-
-        void OnGUI()
+        void FrameCamera(Vector3 ball, float after)
         {
-            Rect safe = Screen.safeArea;
-            float top = Screen.height - safe.yMax;
-            if (GUI.Button(BackArea, paused ? "Resume" : "Back / Pause")) paused = !paused;
-            GUI.Box(new Rect(safe.x + 120, top + 8, safe.width - 128, 46),
-                $"{over.Runs} / {over.Wickets}      Balls  {over.Balls} / 6");
-            var panel = new Rect(safe.x + 10, Screen.height - safe.y - 72, safe.width - 20, 56);
-            if (over.Finished || paused)
+            bool replay = Session.Screen == ScreenState.Replay;
+            float distance = Mathf.Max(5.5f, 3.5f / lens.aspect);
+            Vector3 origin = contact - forward * .5f;
+            Vector3 eye = origin + (side * .42f - forward) * distance + Vector3.up * 1.8f;
+            Vector3 target = origin + Vector3.up * .83f + forward * .7f;
+            if (replay)
             {
-                if (GUI.Button(panel, "New over"))
-                {
-                    over = new QuickOver();
-                    paused = false;
-                    Present();
-                }
-                return;
+                eye = origin + side * distance + Vector3.up * 1.15f;
+                target = origin + Vector3.up * .8f;
             }
-            string cue = over.Frame >= QuickOver.Contact ?
-                over.Feedback + (over.Missed ? "  •  Wicket" : "  +" + over.LastRuns) :
-                over.CanSwing && over.Frame >= 67 ? "TAP NOW" : "Tap at the bounce";
-            GUI.Box(panel, cue);
+            // Settle back behind the striker before the next delivery begins.
+            float follow = Mathf.SmoothStep(0, 1, after / 17) *
+                (1 - Mathf.SmoothStep(0, 1, (after - 47) / 23));
+            if (!Session.View.Missed)
+            {
+                eye += (ball - contact) * (.48f * follow) + Vector3.up * follow;
+                target = Vector3.Lerp(target, ball, follow);
+            }
+            float blend = Mathf.SmoothStep(0, 1, crowdBlend);
+            lens.transform.position = Vector3.Lerp(eye, crowd.Focus - side * 6 + Vector3.up, blend);
+            lens.transform.LookAt(Vector3.Lerp(target, crowd.Focus, blend));
         }
     }
 }

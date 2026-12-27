@@ -1,10 +1,37 @@
-# POLO CRICKET · straight-drive study
+# POLO CRICKET · offline batting prototype
 
-[Master brief](AGENTS.md) · [60 fps film](Review/Drive60.mp4) · [Full delivery](Review/Pitch.gif) · [Batting](Review/Drive.gif) · [Bowling](Review/Delivery.gif) · [Motion sheet](Review/Motion.jpg)
+[Master brief](AGENTS.md) · [Development status](STATUS.md) · [Blender speed preview](Review/QuickDrive.mp4) · [Side and front views](Review/Drive.gif)
 
-[Quick pace preview](Review/QuickDrive.mp4) shows a Blender timing reference. The Unity prototype adds a six-ball over using the same original drive. Open POLO → Build match and review, then press Play in QuickOver. Use a tap, mouse click or Space near the bounce. Misses count as wickets. The over continues for six deliveries. Back pauses and New over restarts.
+## Play and review
 
-QuickOver.cs owns timing and scoring. QuickMatch.cs samples the two clocks and displays the match. The 1.3x speed and timing bands are initial tuning choices. Run ./Tools/TestMatch.ps1 for standalone C# tests. The score is timing-based, with no live fielding simulation. The first pass uses two instances of the rig with separate visible meshes. Profile and split these before shipping. Refine the characters separately and preserve the clip markers and bone bindings.
+Open the Unity folder with Unity 6000.3.31f1 after license activation. Run **POLO → Build match and review** and press Play in QuickOver. Select Quick match, Chase 12 or the three-over high-score challenge. Tap the play area, click, or press Space near the bounce. The first tap after release locks in the shot. A perfect drive awards four, a marginal hit scores one or two and a miss loses a wicket. These prototype timing rules use one authored delivery with varying playback speed. Only challenge scores are saved locally.
+
+Back pauses the match. Crowd and Replay stop the game clock and return to the same state. Back also works with Escape on desktop and system Back on Android using the legacy input manager. Select 30 or 60 FPS on the home screen.
+
+## Build and test on Windows
+
+Run the commands in PowerShell from this repository. Tools accept an editor path override. The build regenerates the scenes and the build settings list. Save any manual scene edits separately.
+
+```powershell
+./Tools/TestMatch.ps1
+./Tools/CheckRuntime.ps1
+./Tools/BuildUnity.ps1
+./Tools/BuildUnity.ps1 -Android
+```
+
+The first two checks need Visual Studio Build Tools. CheckRuntime uses installed editor libraries and excludes the URP partial class, which requires package resolution. BuildUnity requires an active Unity license and the project closed in other editors. Android also requires matching Android Build Support, SDK, NDK and OpenJDK. The development APK output is Unity/Builds/PoloCricket-dev.apk. The provisional Android identifier is com.pologames.polocricket.dev. iOS signing and builds need macOS and Xcode.
+
+| Module | Responsibility |
+| --- | --- |
+| QuickOver | Timing, score, wickets, target and replay snapshot |
+| MatchSession | Match modes, navigation, pause and replay clocks |
+| DriveFlight | Time-based trajectory after impact, bounce and roll |
+| QuickMatch | Rig playback, input, camera and local settings |
+| MatchHud | Safe-area layout and match controls |
+| StandCrowd | Batched placeholder spectators and reactions |
+| Editor | Scene generation, URP configuration, FBX checks and development APK build |
+
+The Blender clips are motion references. Gameplay still uses a single straight drive and a known contact frame. The score comes from timing. Dynamic collision detection, fielding and full stadium production remain future work. Refine the characters separately and preserve the clip markers and bone bindings.
 
 ## Reproduce the Blender study
 
