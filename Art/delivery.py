@@ -1,0 +1,24 @@
+"""Render a continuous perspective view to inspect the whole delivery in context."""
+
+from pathlib import Path
+
+import bpy
+from mathutils import Vector
+
+root = Path(__file__).resolve().parents[1]
+bpy.ops.wm.open_mainfile(filepath=str(root / "Art/Drive.blend"))
+scene = bpy.context.scene
+scene.render.resolution_x = 720
+scene.render.resolution_y = 404
+scene.display.render_aa = "FXAA"
+bpy.ops.object.camera_add(location=(2.45, -4.8, 1.95))
+camera = bpy.context.object
+camera.data.lens = 40
+camera.rotation_euler = (Vector((0.22, 0.5, 1.12)) - camera.location).to_track_quat(
+    "-Z", "Y"
+).to_euler()
+scene.camera = camera
+for frame in range(2, 169, 2):
+    scene.frame_set(frame)
+    scene.render.filepath = str(root / f"Review/frames/Pitch{frame:03d}.png")
+    bpy.ops.render.render(write_still=True)

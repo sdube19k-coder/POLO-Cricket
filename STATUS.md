@@ -1,0 +1,18 @@
+# Development handoff
+
+## Phase 0 · Windows audit
+
+E is a 512 GB EVM SSD with about 303 GiB available at audit. C had about 16 GiB available. Keep the editor, project and large downloads on E. Intel i7-12700 and AMD Radeon RX 9070 detected. Driver 32.0.32031.5009. Blender Cycles lists the card under HIP. Workbench previews do not establish HIP render stability or mobile performance.
+
+Reused Blender 5.2.2 LTS, Git 2.55, Python 3.12, VS Code and existing Android tools. Installed Unity Hub 4.0.4, Unity CLI 1.4.0 and the VS Code Microsoft C# extension. Visual Studio Build Tools present. Local Ruff is outside the repo under E:\POLO\Formatting. Android platform folders and Java 21 already exist. Their compatibility with Unity is unverified.
+
+## Phase 1 · Evidence and decisions
+
+- Created original fictional blue and orange kits. All geometry, rig poses and ball path originate in Art. No external mocap, music, trademarks on clothing or third-party character assets were imported. This is the prototype asset manifest. Commercial clearance remains open.
+- Authored 168 frames at 60 Hz. Reduced bowler stride after detecting limb stretch. Source tests now check limb lengths within 1 mm, feet, glove centres, release, clearance and impact.
+- Reimported Drive.fbx with zero frame offset. Evaluated mesh bounds put the blade front and near ball surface at Y = 0.585 m on frame 84. Verified the grip midpoint across 168 frames and ball centre at release. No continuous collision or clipping guarantee.
+- Inspected Blender renders from multiple angles. Limited glove geometry, rigid shoulders, foot roll and follow-through still need work. The headless sandbox denied Blender user cache and thumbnail writes. Project and review files were saved.
+- Python lint passed with E402 excluded for Blender script path bootstrapping. Unity package resolution, C# compilation, runtime import, lighting, cameras, navigation and target-device checks remain pending. No FPS or production-quality claim.
+- Next gate is an activated editor, actual Unity playback and frame review. Retain one shot until approval. The brief in AGENTS.md governs future phases.
+
+The Unity 6000.3.31f1 LTS installer on E passed the release checksum and Windows Authenticode signature check. Hub activation remains unverified. Android module license consent is pending.
