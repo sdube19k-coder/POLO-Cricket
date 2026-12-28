@@ -16,15 +16,16 @@ namespace Polo.Cricket
         Transform ballBone;
         Vector3 localCenter, contact, forward, side;
         Vector3 BallPosition => ballBone.TransformPoint(localCenter);
-        readonly int state = Animator.StringToHash("Base Layer.Drive");
+        readonly int[] states = { Animator.StringToHash("Base Layer.Drive"),
+            Animator.StringToHash("Base Layer.Cover"), Animator.StringToHash("Base Layer.Pull") };
         MatchHud hud;
         StandCrowd crowd;
         ScreenState previous;
         float crowdBlend;
 
-        void Sample(Animator actor, double frame)
+        void Sample(Animator actor, double frame, Stroke stroke = Stroke.Drive)
         {
-            actor.Play(state, 0, (float)((frame - 1) / 167));
+            actor.Play(states[(int)stroke], 0, (float)((frame - 1) / 167));
             actor.Update(0);
         }
 
@@ -89,16 +90,25 @@ namespace Polo.Cricket
         {
             QuickOver delivery = Session.View;
             Sample(field, delivery.Frame);
-            Sample(batter, delivery.BatFrame);
+            Sample(batter, delivery.BatFrame, delivery.Ball.Shot);
             float after = (float)(delivery.Frame - QuickOver.Contact);
             Vector3 ball = BallPosition;
+            var path = delivery.Ball;
             if (after >= 0)
             {
-                var shot = new DriveFlight(after / 60, delivery.LastRuns, delivery.Timing);
-                ball = contact + forward * (float)shot.Forward + side * (float)shot.Side
-                    + Vector3.up * (float)shot.Vertical;
+                var shot = new DriveFlight(after / 60, delivery.LastRuns, delivery.Timing, path);
+                ball = contact + forward * (float)(path.Depth+shot.Forward)
+                    + side * (float)(path.Line+shot.Side) + Vector3.up * (float)(path.Height+shot.Vertical);
+            }
+            else if (delivery.Frame >= 39)
+            {
+                path.Incoming(delivery.Frame,out double x,out double z,out double y);
+                ball = contact + forward*(float)z + side*(float)x + Vector3.up*(float)y;
             }
             liveBall.position = ball;
+            // Compensate for perspective on a phone without changing the contact radius.
+            float far = Mathf.InverseLerp(1, 14, Vector3.Distance(contact,ball));
+            liveBall.localScale = Vector3.one * (.072f + far*.13f);
 
             bool watching = Session.Screen == ScreenState.Crowd;
             // The audience camera can linger on the previous reaction between deliveries.
@@ -133,7 +143,7 @@ namespace Polo.Cricket
                 (1 - Mathf.SmoothStep(0, 1, (after - 47) / 23));
             if (!Session.View.Missed)
             {
-                eye += (ball - contact) * (.48f * follow) + Vector3.up * follow;
+                eye += (ball - contact) * (.32f * follow) + Vector3.up * follow;
                 target = Vector3.Lerp(target, ball, follow);
             }
             float blend = Mathf.SmoothStep(0, 1, crowdBlend);

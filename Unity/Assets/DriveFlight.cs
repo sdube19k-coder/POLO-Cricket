@@ -2,52 +2,57 @@ using System;
 
 namespace Polo.Cricket
 {
-    /// <summary>Closed-form post-contact trajectory in pitch space, in metres and seconds.
-    /// Sampling absolute time makes slow motion and replays deterministic.</summary>
+    /// <summary>Closed-form flight relative to the selected contact point.
+    /// A lofted hit crosses the rope in the air. Fours land and skid first.</summary>
     public readonly struct DriveFlight
     {
         public readonly double Forward, Side, Vertical;
-        const double Gravity = 9.81, Ground = -.212;
+        const double G = 9.81;
 
-        public DriveFlight(double time, int runs, double timing)
+        public DriveFlight(double time, int runs, double timing, Delivery delivery)
         {
-            double t = Math.Max(0, time);
+            double t = Math.Max(0,time);
+            double ground = -.212-delivery.Height;
             if (runs == 0)
             {
-                // The middle stump stops the missed delivery.
-                t = Math.Min(t, 1.85 / 22.67);
-                Forward = -22.67 * t;
-                Side = 0;
-                Vertical = .26 * t - .5 * Gravity * t * t;
+                double velocity = (17-delivery.Depth)*delivery.Pace/45;
+                double duration = (84-delivery.BounceFrame)/delivery.Pace;
+                double up = -ground/duration-G*duration*.5;
+                double travel = delivery.Shot == Stroke.Drive ? Math.Min(1.84,t*velocity) : t*velocity;
+                Forward = -travel;
+                Side = travel*delivery.Line/17;
+                Vertical = Math.Max(ground, up*t-G*t*t*.5);
                 return;
             }
-
-            // Effective bat speed at the sweet spot falls for glancing hits.
-            double bat = 11.5 - Math.Abs(timing) * .64;
-            double speed = ((bat + 22.67) * 1.47 / (1 + .156 / 1.18) - 22.67)
-                           * (runs == 4 ? 1 : runs == 2 ? .72 : .45);
-            double y = 0, distance = 0, rise = -.23;
+            double angle = delivery.Shot == Stroke.Cover ? .74 : delivery.Shot == Stroke.Pull ? -1.24 : .05;
+            angle += timing*.009;
+            double speed = runs == 6 ? 38 : runs == 4 ? 42 : runs == 2 ? 19 : 11;
+            double rise = runs == 6 ? 12 : runs == 4 ? 1.6 : .48;
+            // End the follow camera at the stands instead of flying through them.
+            double boundary = 9.38*Math.Cos(angle) +
+                Math.Sqrt(29*29 - Math.Pow(9.38*Math.Sin(angle),2));
+            double distance = 0, y = 0;
             while (true)
             {
-                double landing = (rise + Math.Sqrt(rise * rise + 2 * Gravity * (y - Ground))) / Gravity;
-                if (t <= landing)
+                double landing = (rise+Math.Sqrt(rise*rise+2*G*(y-ground)))/G;
+                double dt = Math.Min(t,landing);
+                dt = Math.Min(dt,(boundary+1.2-distance)/speed);
+                distance += dt*speed;
+                y += rise*dt-G*dt*dt*.5;
+                if (dt >= t || distance >= boundary+1.2-1e-6) break;
+                t -= dt;
+                y = ground;
+                rise = (G*dt-rise)*.48;
+                speed *= .9;
+                if (rise < .32)
                 {
-                    distance += speed * t;
-                    y += rise * t - .5 * Gravity * t * t;
+                    t = Math.Min(t,speed/3);
+                    distance = Math.Min(boundary+1.2,distance+speed*t-1.5*t*t);
                     break;
                 }
-                distance += speed * landing;
-                t -= landing;
-                rise = (Gravity * landing - rise) * .53;
-                speed *= .89;
-                y = Ground;
-                if (rise >= .30) continue;
-                t = Math.Min(t, speed / 2.1);
-                distance += speed * t - 1.05 * t * t;
-                break;
             }
-            Forward = distance;
-            Side = distance * (timing > 0 ? -.046 : .046);
+            Forward = distance*Math.Cos(angle);
+            Side = distance*Math.Sin(angle);
             Vertical = y;
         }
     }

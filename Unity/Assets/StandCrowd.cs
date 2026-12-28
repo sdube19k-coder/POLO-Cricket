@@ -182,7 +182,7 @@ namespace Polo.Cricket
             for(int i=0;i<groups.Length;i++)
             {
                 float t=Mathf.Max(0,seconds-i*.045f);
-                float enthusiasm=runs==4?1:runs>0?.48f:0;
+                float enthusiasm=runs>=4?1:runs>0?.48f:0;
                 float raise=Mathf.SmoothStep(0,1,t*5)*Mathf.Exp(-t*.58f)*enthusiasm;
                 motion.SetFloat("_Cheer",raise*(1+.1f*Mathf.Sin(t*17)));
                 groups[i].SetPropertyBlock(motion);

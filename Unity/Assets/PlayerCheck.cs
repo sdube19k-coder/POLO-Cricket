@@ -24,15 +24,23 @@ namespace Polo.Cricket
             yield return null;
             yield return Save("Home");
             var session = match.Session;
-            session.Start(Mode.Quick);
+            session.Start(Mode.Quick,73);
+            bool inspected = false;
+            var seen = new System.Collections.Generic.HashSet<Stroke>();
             for (int i = 0; i < 850 && session.Screen != ScreenState.Result; i++)
             {
                 var over = session.Game;
-                if (over.CanSwing && over.Frame >= 72 && over.Balls != 1) over.Swing();
-                if (i == 49) yield return Save("Batting");
-                if (i == 66) yield return Save("Impact");
-                if (i == 87)
+                if (over.CanSwing && over.Frame >= over.Ball.BounceFrame-.75 && (over.Ball.Shot!=Stroke.Drive || over.Wickets>0)) over.Swing();
+                if (i == 36) yield return Save("Batting");
+                if (over.LastRuns==6 && seen.Add(over.Ball.Shot))
                 {
+                    yield return Save(over.Ball.Shot.ToString());
+                    if (!inspected) yield return Save("Impact");
+                }
+                if (!inspected && over.LastRuns==6 && over.Frame>112)
+                {
+                    inspected = true;
+                    yield return Save("Six");
                     session.Inspect(true);
                     for (int j = 0; j < 27; j++) yield return null;
                     yield return Save("Stands");
@@ -41,7 +49,7 @@ namespace Polo.Cricket
                 yield return null;
             }
             yield return Save("Result");
-            bool passed = session.Screen == ScreenState.Result && session.Game.Runs == 20 &&
+            bool passed = session.Screen == ScreenState.Result && seen.Count==3 && session.Game.Sixes==5 && session.Game.Runs == 30 &&
                 session.Game.Wickets == 1 && session.Game.Balls == 6;
             Debug.Log("POLO player check " + (passed ? "passed" : "failed"));
             Application.Quit(passed ? 0 : 1);

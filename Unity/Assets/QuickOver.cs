@@ -7,26 +7,31 @@ namespace Polo.Cricket
     {
         public const double Contact = 84, Bounce = 73, End = 154;
         public const double FramesPerSecond = 78; // 1.3x the original 60 Hz take.
-        const double Ready = 69;
-        readonly bool varyPace;
+        double Ready => Ball.BounceFrame-4;
+        readonly Delivery[] plan;
+        public Delivery Ball { get; private set; }
+        public bool Wicket => Missed && Ball.Shot == Stroke.Drive;
+        public int Sixes { get; private set; }
+        public string History { get; private set; } = "";
         readonly int limit;
         public int Target { get; }
         public int Limit => limit;
-        public double Pace { get; private set; } = FramesPerSecond;
+        public double Pace => Ball.Pace;
         public double? TapFrame => tap;
-        public double Timing => (tap ?? Bounce) - Bounce;
+        public double Timing => (tap ?? Ball.BounceFrame) - Ball.BounceFrame;
         public bool Won => Target > 0 && Runs >= Target;
         bool InningsClosed => Balls >= limit || Won || Wickets >= 10;
         public QuickOver LastDelivery { get; private set; }
         double? tap;
 
-        public QuickOver(int overs = 1, int target = 0, bool varied = false)
+        public QuickOver(int overs = 1, int target = 0, bool varied = false, int? seed = null)
         {
             if (overs < 1 || overs > 20 || target < 0)
                 throw new ArgumentOutOfRangeException();
             limit = overs * 6;
             Target = target;
-            varyPace = varied;
+            plan = Delivery.Plan(limit,varied,seed ?? Environment.TickCount);
+            Ball = plan[0];
         }
 
         // A replay owns a separate clock. It cannot resolve a ball or mutate the score.
@@ -73,7 +78,7 @@ namespace Polo.Cricket
                     double back = Math.Max(0, (Frame - 99) / (End - 99));
                     return Ready - (Ready - 1) * back * back * (3 - 2 * back);
                 }
-                double error = tap.Value - Bounce;
+                double error = tap.Value - Ball.BounceFrame;
                 double start = Math.Max(Ready, tap.Value);
                 double hit = Math.Abs(error) <= 6 ? Contact : Contact + Math.Max(-7, error * .55);
                 if (Frame <= start) return Ready;
@@ -97,7 +102,7 @@ namespace Polo.Cricket
                 if (Frame >= End && !InningsClosed)
                 {
                     Frame = 1;
-                    if (varyPace) Pace = FramesPerSecond + ((Balls * 5) % 13 - 6);
+                    Ball = plan[Balls];
                     tap = null;
                     LastRuns = 0;
                     Feedback = "";
@@ -107,15 +112,18 @@ namespace Polo.Cricket
 
         void Resolve()
         {
-            double error = (tap ?? double.PositiveInfinity) - Bounce;
+            double error = (tap ?? double.PositiveInfinity) - Ball.BounceFrame;
             double gap = Math.Abs(error);
-            LastRuns = gap <= 2 ? 4 : gap <= 4 ? 2 : gap <= 6 ? 1 : 0;
+            LastRuns = gap <= 1.65 ? 6 : gap <= 3 ? 4 : gap <= 4.5 ? 2 : gap <= 6 ? 1 : 0;
             Feedback = !tap.HasValue ? "Bowled" : gap > 6 ?
                 (error < 0 ? "Too early" : "Too late") :
-                LastRuns == 4 ? "Perfect drive" : "On the bat";
+                LastRuns == 6 ? "SIX!" : LastRuns == 4 ? "FOUR!" : "On the bat";
             Balls++;
             Runs += LastRuns;
-            if (LastRuns == 0) Wickets++;
+            if (LastRuns == 6) Sixes++;
+            if (Wicket) Wickets++;
+            if (Missed && !Wicket && !tap.HasValue) Feedback = "Left alone";
+            History = (Balls % 6 == 1 ? "" : History + "   ") + (Wicket ? "W" : LastRuns.ToString());
             LastDelivery = (QuickOver)MemberwiseClone();
             LastDelivery.LastDelivery = null;
         }

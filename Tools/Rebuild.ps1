@@ -12,6 +12,7 @@ try {
     Invoke-BlenderStep 'Art/check.py'
     if (!$CheckOnly) {
         Invoke-BlenderStep 'Art/build.py'
+        Invoke-BlenderStep 'Art/variants.py'
         Invoke-BlenderStep 'Art/delivery.py'
         python Tools/preview.py
         if ($LASTEXITCODE -ne 0) { throw 'Preview encoding failed. Check Pillow.' }

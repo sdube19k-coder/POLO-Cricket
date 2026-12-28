@@ -59,3 +59,9 @@ The original skeleton and 168-frame take are retained. Art/kit.py adds curved cl
 
 Both visual passes completed the scripted Windows over with the expected 20/1. The new camera and materials were reviewed from in-game frames in Review/Player. The 1.3x delivery tuning, scoring and speed options are unchanged. Desktop smoke tests use a controlled clock and do not establish the frame rate on a phone. The distant spectators use simplified geometry. Individual finger articulation, facial animation and device performance profiling remain open.
 The refreshed Windows archive contains 169 entries. The rebuilt Android development APK passed v2 signature, launcher and ARM64 checks. Hardware performance remains unverified.
+
+## Three-shot batting and timing meter
+
+The six-ball smoke test uses seed 73 and leaves one straight delivery. The Windows player finished at 30/1 with all three strokes and five sixes. Review/Player contains captures for each stroke, the lofted flight, menu and scorecard. Tools/TestMatch.ps1 exercises the timing model at simulated 30, 60 and 120 Hz. These simulations do not measure rendering performance.
+
+Tap once at the bounce. The white marker locks at the first valid input. Gold spans 1.65 source frames either side of the bounce and coral extends to six frames. A short body ball selects the pull, outside off selects the cover drive and middle selects the straight drive. Runs are timing-based. The flight model visualizes the result and the game has no fielding or catches.

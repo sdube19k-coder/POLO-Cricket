@@ -59,6 +59,21 @@ namespace Polo.Cricket.Editor
             Debug.Log($"Impact {contact:F4}, blade {bounds}, clearance {gap:F4} m");
             if (Mathf.Abs(gap - .036f) > .006f)
                 throw new InvalidOperationException($"Bat clearance at frame 84 was {gap:F4} m.");
+            // The two new faces are angled. Project into blade-local space to
+            // measure the distance to the actual rotated plane, not its world AABB.
+            foreach (var kind in new[] { Stroke.Cover, Stroke.Pull })
+            {
+                var shot = match.batter.runtimeAnimatorController.animationClips.Single(c => c.name == kind.ToString());
+                var path = new Delivery(kind,78,73);
+                shot.SampleAnimation(match.batter.gameObject,83/60f);
+                var matrix = blade.bones[index].localToWorldMatrix * blade.sharedMesh.bindposes[index];
+                var point = contact + new Vector3(-(float)path.Line,(float)path.Height,-(float)path.Depth);
+                var nearest = matrix.MultiplyPoint3x4(local.ClosestPoint(matrix.inverse.MultiplyPoint3x4(point)));
+                float separation = Vector3.Distance(nearest,point);
+                Debug.Log($"{kind} clearance {separation:F4} m. Blade {matrix.MultiplyPoint3x4(local.center)}");
+                if (Mathf.Abs(separation - .036f) > .006f)
+                    throw new InvalidOperationException(kind + " does not align with its delivery.");
+            }
             Debug.Log("POLO match scene, rig bindings, pitch scale and contact verified.");
         }
 

@@ -58,6 +58,26 @@ namespace Polo.Cricket.Editor
             var machine = controller.layers[0].stateMachine;
             if (!machine.defaultState) machine.defaultState = controller.AddMotion(clip);
             machine.defaultState.motion = clip;
+            foreach (var stroke in new[] { "Cover", "Pull" })
+            {
+                var strokePath = "Assets/Models/" + stroke + ".fbx";
+                var motion = (ModelImporter)AssetImporter.GetAtPath(strokePath);
+                motion.animationType = ModelImporterAnimationType.Generic;
+                motion.importAnimation = true;
+                motion.animationCompression = ModelImporterAnimationCompression.Off;
+                motion.SaveAndReimport();
+                var clips = motion.defaultClipAnimations;
+                if (clips.Length != 1) throw new InvalidOperationException(stroke + " requires one take");
+                clips[0].name = stroke;
+                motion.clipAnimations = clips;
+                motion.SaveAndReimport();
+                var shot = AssetDatabase.LoadAllAssetsAtPath(strokePath).OfType<AnimationClip>().Single(c => c.name == stroke);
+                var state = machine.states.Select(s => s.state).FirstOrDefault(s => s.name == stroke);
+                if (!state) state = machine.AddState(stroke);
+                state.motion = shot;
+                EditorUtility.SetDirty(state);
+            }
+            EditorUtility.SetDirty(machine);
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssets();
             animator.runtimeAnimatorController = controller;

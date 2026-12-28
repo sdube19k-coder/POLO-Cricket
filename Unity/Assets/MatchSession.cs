@@ -14,10 +14,10 @@ namespace Polo.Cricket
         QuickOver replay;
         ScreenState returnTo;
 
-        public void Start(Mode mode)
+        public void Start(Mode mode, int? seed = null)
         {
             Mode = mode;
-            Game = new QuickOver(mode == Mode.Challenge ? 3 : 1, mode == Mode.Chase ? 12 : 0, true);
+            Game = new QuickOver(mode == Mode.Challenge ? 3 : 1, mode == Mode.Chase ? 12 : 0, true, seed);
             Screen = ScreenState.Playing;
         }
 

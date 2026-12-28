@@ -6,7 +6,7 @@
 
 Run [PoloCricket.exe](Unity/Builds/Windows/PoloCricket.exe) from its build folder. To move the game, extract the entire [Windows archive](Unity/Builds/PoloCricket-Windows.zip) and keep the data folder and libraries beside the executable. Builds are local artifacts excluded from Git.
 
-To work in the editor, open the Unity folder with Unity 6000.3.31f1 after license activation. Run **POLO → Build match and review** and press Play in QuickOver. Select Quick match, Chase 12 or the three-over high-score challenge. Tap the play area, click, or press Space near the bounce. The first tap after release locks in the shot. A perfect drive awards four, a marginal hit scores one or two and a miss loses a wicket. These prototype timing rules use one authored delivery with varying playback speed. Only challenge scores are saved locally.
+To work in the editor, open the Unity folder with Unity 6000.3.31f1 after license activation. Run **POLO → Build match and review** and press Play in QuickOver. Select Quick match, Chase 12 or the three-over high-score challenge. Tap the play area, click, or press Space near the bounce. The first tap after release locks in the shot. Aim for the gold band to hit six. Wider timing errors score four, two or one. Missing a straight ball costs a wicket. Leaving a body ball or outside delivery scores a dot. Each over shuffles two straight drives, two cover drives and two pulls. The batter selects the stroke automatically, so only tap timing is required. Only challenge scores are saved locally.
 
 Back pauses the match. Crowd and Replay stop the game clock and return to the same state. Back also works with Escape on desktop and system Back on Android using the legacy input manager. Select 30 or 60 FPS on the home screen.
 
@@ -29,6 +29,7 @@ The first two checks need Visual Studio Build Tools. CheckRuntime uses installed
 
 | Module | Responsibility |
 | --- | --- |
+| Delivery | Shuffled line, length, pace, bounce and shot selection |
 | QuickOver | Timing, score, wickets, target and replay snapshot |
 | MatchSession | Match modes, navigation, pause and replay clocks |
 | DriveFlight | Time-based trajectory after impact, bounce and roll |
@@ -37,7 +38,7 @@ The first two checks need Visual Studio Build Tools. CheckRuntime uses installed
 | StandCrowd | Batched cheering supporters with shader-driven arm movement |
 | Editor | Scene generation, URP configuration, FBX checks and development APK build |
 
-The Blender clips are motion references. Gameplay still uses a single straight drive and a known contact frame. The score comes from timing. Dynamic collision detection, fielding and full stadium production remain future work. Refine the characters separately and preserve the clip markers and bone bindings.
+The Blender clips are motion references. Art/variants.py bakes the cover and pull clips on the same skeleton. Unity verifies the blade position for each shot at frame 84. The score comes from timing. Dynamic collision detection, fielding and full stadium production remain future work. Refine the characters separately and preserve the clip markers and bone bindings.
 
 ## Reproduce the Blender study
 

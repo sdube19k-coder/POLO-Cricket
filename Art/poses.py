@@ -5,7 +5,10 @@ from math import cos, pi, radians, sin, sqrt
 from motion import RELEASE, V, ease, flight, joint, swing
 
 
-def player(f, batting):
+from strokes import axes
+
+
+def player(f, batting, shot=None):
     parts = {}
 
     def segment(name, a, b, width, color, shape="round"):
@@ -31,6 +34,20 @@ def player(f, batting):
         lean = V((0.13, 0.15 * step - 0.045 * push, 0.47 - 0.05 * step + 0.04 * push))
         grip, angle = swing(f)
         shaft = V((0, sin(angle), -cos(angle)))
+        if shot:
+            shaft, _, grip = axes(f, shot)
+            gather = ease(f, 46, 77) - ease(f, 115, 152)
+            if shot == "Cover":
+                hips.x += 0.077 * gather
+                lean.x += 0.058 * gather
+                yaw += radians(23 * turn)
+            else:
+                step *= 0.32
+                hips.y -= 0.21 * gather
+                hips.z += 0.048 * gather
+                lean.y -= 0.11 * gather
+                yaw -= radians(42 * (ease(f, 66, 94) - ease(f, 112, 148)))
+                pelvis -= radians(22 * turn)
         segment("Handle", grip - shaft * 0.16, grip + shaft * 0.16, 0.021, "ink")
         segment(
             "Blade",
@@ -151,7 +168,11 @@ def player(f, batting):
         if not batting and s > 0:
             shoulder.z += 0.23 * (ease(f, 29, 39) - ease(f, 39, 50))
         if batting:
-            lift = sin(pi * step) if s < 0 else 0.53 * push
+            lift = (
+                sin(pi * (step / 0.32 if shot == "Pull" else step))
+                if s < 0
+                else (0.12 if shot == "Pull" else 0.53) * push
+            )
             foot = V(
                 (
                     0.07 if s < 0 else -0.05,
@@ -162,6 +183,8 @@ def player(f, batting):
             toe = V((0.075, 0.14, 0)) if s < 0 else V((0.15, 0.03, 0))
             if s > 0:
                 toe.z = -0.09 * lift
+            if shot == "Cover" and s < 0:
+                foot.x += 0.16 * step
             wrist = grip + shaft * 0.062 * s
             pole = V((-0.4, -s, -0.65))
         else:
