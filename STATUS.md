@@ -71,3 +71,5 @@ Tap once at the bounce. The white marker locks at the first valid input. Gold sp
 Nine outfielders plus the wicketkeeper join the existing bowler. A shared procedural mesh animates the chase, dive, keeper, non-striker and sprinting batters. The first run is automatic, the second is optional, and a run-out preserves the first run. The source clock slows briefly for fielding plays. Timing selects the play, with fixed pickup and throw windows. No free-form catches, player-controlled fielding or individual batter identities yet.
 
 TestPlayer now captures two seeded overs. The boundary test expects 30/1. The fielding test expects 10/3 from two runs, one plus a run-out, two catches, a single and a six. TestMatch also checks late calls and replay state at three simulated rates. Real-device performance remains unmeasured.
+
+Both Windows matches passed with the expected scores. Verified the regenerated scenes and ARM64 Android development APK signature and launcher. The corrected keeper capture leaves the non-striker at the far crease.
