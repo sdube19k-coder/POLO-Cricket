@@ -115,8 +115,14 @@ namespace Polo.Cricket
             bool replay = Session.Screen == ScreenState.Replay;
             float distance = Mathf.Max(5.5f, 3.5f / lens.aspect);
             Vector3 origin = contact - forward * .5f;
-            Vector3 eye = origin + (side * .42f - forward) * distance + Vector3.up * 1.8f;
-            Vector3 target = origin + Vector3.up * .83f + forward * .7f;
+            Vector3 eye = origin + (side * .42f - forward) * distance + Vector3.up * 1.34f;
+            Vector3 target = origin + Vector3.up * .97f + forward * .7f;
+            if (Session.Screen == ScreenState.Home && lens.aspect > 1.45f)
+            {
+                // A front three-quarter portrait leaves the left side clear for the menu.
+                eye = origin + forward * 2.32f + side * 1.42f + Vector3.up * .95f;
+                target = origin + Vector3.up * .79f + forward * .57f + side * 1.02f;
+            }
             if (replay)
             {
                 eye = origin + side * distance + Vector3.up * 1.15f;
@@ -131,7 +137,7 @@ namespace Polo.Cricket
                 target = Vector3.Lerp(target, ball, follow);
             }
             float blend = Mathf.SmoothStep(0, 1, crowdBlend);
-            lens.transform.position = Vector3.Lerp(eye, crowd.Focus - side * 6 + Vector3.up, blend);
+            lens.transform.position = Vector3.Lerp(eye, crowd.Focus - side * 7.25f + Vector3.up * 1.28f, blend);
             lens.transform.LookAt(Vector3.Lerp(target, crowd.Focus, blend));
         }
     }

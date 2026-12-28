@@ -110,7 +110,7 @@ def player(f, batting):
         chest - up * 0.018,
         chest + up * 0.055,
         0.105,
-        "mint" if batting else "ivory",
+        "ink",
     )
     if batting:
         for bar in range(2):
@@ -128,7 +128,7 @@ def player(f, batting):
             side + "Eye",
             head + face * 0.099 + V((s * 0.043, 0, 0.01)),
             head + face * 0.099 + V((s * 0.043, 0, 0.031)),
-            0.012,
+            0.006,
             "ink",
         )
         if batting:
@@ -136,8 +136,8 @@ def player(f, batting):
             segment(side + "Cover", ear + up * 0.048, ear - up * 0.07, 0.035, "ink")
             segment(
                 side + "Guard",
-                ear - up * 0.066,
-                ear + face * 0.15 - up * 0.066,
+                ear - up * 0.061,
+                ear + face * 0.15 - up * 0.061,
                 0.007,
                 "ink",
                 "box",
@@ -234,7 +234,7 @@ def player(f, batting):
             side + "Glove",
             wrist - (shaft if batting else up) * 0.072,
             wrist + (shaft if batting else up) * 0.072,
-            0.066,
+            0.061,
             "ivory" if batting else "skin",
         )
     if not batting:

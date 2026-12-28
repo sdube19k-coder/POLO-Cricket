@@ -34,7 +34,7 @@ The first two checks need Visual Studio Build Tools. CheckRuntime uses installed
 | DriveFlight | Time-based trajectory after impact, bounce and roll |
 | QuickMatch | Rig playback, input, camera and local settings |
 | MatchHud | Safe-area layout and match controls |
-| StandCrowd | Batched placeholder spectators and reactions |
+| StandCrowd | Batched cheering supporters with shader-driven arm movement |
 | Editor | Scene generation, URP configuration, FBX checks and development APK build |
 
 The Blender clips are motion references. Gameplay still uses a single straight drive and a known contact frame. The score comes from timing. Dynamic collision detection, fielding and full stadium production remain future work. Refine the characters separately and preserve the clip markers and bone bindings.
@@ -57,6 +57,8 @@ The script accepts -Blender with a different executable path. Preview encoding n
 | Art/motion.py | Clamped cubic swing curves, two-link joint solve, impact and ground motion |
 | Art/poses.py | Anatomical endpoints, hand constraints, foot plants and equipment |
 | Art/uniform.py | Tapered mesh profiles |
+| Art/kit.py | Rig-bound equipment, faces and jersey detailing |
+| Art/arena.py | Tiered stadium, turf, floodlights and structural details |
 | Art/build.py | Mesh skinning, skeletal bake, stadium, cameras, FBX and renders |
 | Art/check.py | Source pose invariants at every sampled frame |
 | Art/roundtrip.py | Reimport and inspect deformed FBX geometry |

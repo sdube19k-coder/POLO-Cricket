@@ -67,7 +67,23 @@ namespace Polo.Cricket.Editor
             var review = new GameObject("Drive Review").AddComponent<DriveReview>();
             review.players = animator;
             review.lens = Camera.main;
-            review.lens.fieldOfView = 39;
+            review.lens.fieldOfView = 42;
+            var sun = UnityEngine.Object.FindFirstObjectByType<Light>();
+            sun.transform.rotation = Quaternion.Euler(42, 136, 0);
+            sun.color = new Color(1f,.91f,.79f);
+            sun.intensity = .96f;
+            sun.shadows = LightShadows.Soft;
+            sun.shadowBias = .035f;
+            sun.shadowNormalBias = .17f;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(.69f,.76f,.89f);
+            RenderSettings.ambientEquatorColor = new Color(.49f,.52f,.61f);
+            RenderSettings.ambientGroundColor = new Color(.33f,.37f,.31f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogStartDistance = 19;
+            RenderSettings.fogEndDistance = 208;
+            RenderSettings.fogColor = new Color(.65f,.78f,.93f);
             PlayerSettings.companyName = "POLO GAMES";
             PlayerSettings.productName = "POLO CRICKET";
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, "com.pologames.polocricket.dev");
@@ -140,13 +156,29 @@ namespace Polo.Cricket.Editor
                 {
                     "blue" => "#1855db", "red" => "#ef572c", "ink" => "#10213e",
                     "ivory" => "#fff5dd", "mint" => "#20dda8", "ash" => "#e7ad61",
-                    "skin" => "#a65c39", "ball" => "#e51132", "green" => "#368059",
-                    "lime" => "#448d60", "clay" => "#d4b17a", "stand" => "#304969",
+                    "skin" => "#a65c39", "ball" => "#e51132", "green" => "#20633e",
+                    "lime" => "#2c754a", "clay" => "#cba36d", "stand" => "#304969",
+                    "slate" => "#506984", "gold" => "#ffc054", "steel" => "#9dafc0",
+                    "pearl" => "#c4d3df", "glass" => "#176184", "lamp" => "#fff8de",
+                    "hair" => "#211c22", "tan" => "#e49967", "umber" => "#663a2a",
+                    "sand" => "#ddbc87", "dust" => "#b58b58",
                     _ => null
                 };
                 material.color = hex != null && ColorUtility.TryParseHtmlString(hex, out var tint)
                     ? tint : source.color;
-                material.SetFloat("_Smoothness", .23f);
+                material.SetFloat("_Smoothness", source.name switch
+                {
+                    "ink" => .34f, "steel" => .65f, "glass" => .82f, "ball" => .41f,
+                    "green" or "lime" or "clay" => .06f, _ => .19f
+                });
+                if (source.name == "clay" || source.name == "green" || source.name == "lime")
+                    material.SetTexture("_BaseMap", SurfaceTexture(source.name != "clay"));
+                if (source.name == "lamp")
+                {
+                    material.EnableKeyword("_EMISSION");
+                    material.SetColor("_EmissionColor", new Color(2.3f,2.25f,2.1f));
+                }
+                if (source.name == "steel") material.SetFloat("_Metallic", .55f);
                 EditorUtility.SetDirty(material);
                 renderer.sharedMaterial = material;
                 PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);

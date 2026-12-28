@@ -44,3 +44,12 @@ pitch[0].save(
     duration=[30, 30, 40] * 28,
     loop=0,
 )
+
+# Keep the contact sheet in sync with the rendered take.
+sheet = Image.new("RGB", (1056, 528))
+for row, view in enumerate(("Release", "Front", "Side")):
+    frames_to_show = (3, 23, 33, 39, 47, 67) if row == 0 else (32, 64, 74, 84, 98, 122)
+    for col, frame in enumerate(frames_to_show):
+        with Image.open(root / f"frames/{view}{frame:03d}.png") as pose:
+            sheet.paste(pose.resize((176, 176)), (176 * col, 176 * row))
+sheet.save(root / "Motion.jpg", quality=95)

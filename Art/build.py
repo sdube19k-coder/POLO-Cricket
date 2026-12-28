@@ -8,8 +8,9 @@ from mathutils import Matrix
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "Art"))
-from math import cos, pi, sin
 
+from arena import build_arena
+from kit import kit
 from motion import END, HIT, V
 from poses import player
 from uniform import PROFILES, tailored
@@ -27,10 +28,21 @@ palette = {
     "ash": "e7ad61",
     "skin": "a65c39",
     "ball": "e51132",
-    "green": "368059",
-    "lime": "448d60",
-    "clay": "d4b17a",
+    "green": "20633e",
+    "lime": "2c754a",
+    "clay": "cba36d",
     "stand": "304969",
+    "slate": "506984",
+    "gold": "ffc054",
+    "steel": "9dafc0",
+    "pearl": "c4d3df",
+    "glass": "176184",
+    "lamp": "fff8de",
+    "hair": "211c22",
+    "tan": "e49967",
+    "umber": "663a2a",
+    "sand": "ddbc87",
+    "dust": "b58b58",
 }
 materials = {}
 for name, h in palette.items():
@@ -90,6 +102,7 @@ def actor(name, batting):
         group.add(list(range(len(obj.data.vertices))), 1, "REPLACE")
         obj.parent = rig
         obj.modifiers.new("Skin", "ARMATURE").object = rig
+    kit(rig, batting, materials)
     previous = {}
     for f, pose in enumerate(poses, 1):
         for key, (a, b, *_) in pose.items():
@@ -122,8 +135,7 @@ def actor(name, batting):
 
 actor("Striker", True)
 actor("Seamer", False)
-for i in range(-7, 8):
-    mesh("Turf", (i * 6, 10, -0.065), (3, 45, 0.06), "green" if i % 2 else "lime")
+build_arena(materials)
 mesh("Strip", (0.44, 10, 0), (1.55, 11.5, 0.012), "clay")
 for y in (-0.15, 19.97):
     mesh("Crease", (0.44, y, 0.013), (1.5, 0.023, 0.002), "ivory")
@@ -134,18 +146,6 @@ for y in (-0.15, 19.97):
             (0.018, 0.018, 0.36),
             "ash",
         )
-for i in range(32):
-    angle = i * pi / 16
-    for level in range(3):
-        r = 32 + level * 1.9
-        stand = mesh(
-            "Tier",
-            (r * sin(angle), 10 + r * cos(angle), level + 0.4),
-            (r * 0.098, 1, 0.65),
-            ("ink", "stand", "blue")[level],
-        )
-        stand.rotation_euler.z = -angle
-
 scene.frame_set(HIT)
 bpy.ops.export_scene.fbx(
     filepath=str(ROOT / "Unity/Assets/Models/Drive.fbx"),

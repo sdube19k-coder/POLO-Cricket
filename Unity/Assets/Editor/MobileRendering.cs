@@ -17,6 +17,13 @@ namespace Polo.Cricket.Editor
                 pipeline = UniversalRenderPipelineAsset.Create(renderer);
                 AssetDatabase.CreateAsset(pipeline, Output + "Mobile.asset");
             }
+            pipeline.msaaSampleCount = 4;
+            pipeline.shadowDistance = 23f;
+            pipeline.mainLightShadowmapResolution = 2048;
+            var settings = new SerializedObject(pipeline);
+            settings.FindProperty("m_SoftShadowsSupported").boolValue = true;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(pipeline);
             GraphicsSettings.defaultRenderPipeline = pipeline;
             QualitySettings.renderPipeline = pipeline;
         }

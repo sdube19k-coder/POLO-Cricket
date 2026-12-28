@@ -52,3 +52,10 @@ Unity Android Build Support, JDK 17, NDK r27c, SDK platforms 34–37 and build t
 ## Android build checkpoint
 
 Unity produced Unity/Builds/PoloCricket-dev.apk for ARM64. Tools/VerifyApk.ps1 verified APK Signature Scheme v2, a single signer, the launcher activity and the development package name. Minimum API 25, target API 36. This is a debug-signed development build. Device installation, touch responsiveness, frame pacing and thermals remain untested. The Windows ZIP and the APK are kept locally under Unity/Builds outside source control.
+
+## Stadium and character revision
+
+The original skeleton and 168-frame take are retained. Art/kit.py adds curved cloth markings, glove panels, helmets, facial features and footwear on the same bone transforms. Art/arena.py builds the pitch, crowd silhouettes, trusses, floodlights, suites, perimeter signage and stands in material batches. Unity adds generated turf grain, shadows and four sections of animated close-up supporters. All assets are original and generated locally.
+
+Both visual passes completed the scripted Windows over with the expected 20/1. The new camera and materials were reviewed from in-game frames in Review/Player. The 1.3x delivery tuning, scoring and speed options are unchanged. Desktop smoke tests use a controlled clock and do not establish the frame rate on a phone. The distant spectators use simplified geometry. Individual finger articulation, facial animation and device performance profiling remain open.
+The refreshed Windows archive contains 169 entries. The rebuilt Android development APK passed v2 signature, launcher and ARM64 checks. Hardware performance remains unverified.

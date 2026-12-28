@@ -60,6 +60,7 @@ namespace Polo.Cricket
             float x = (w - 320) / 2, y = (h - 318) / 2;
             if (screen == ScreenState.Home)
             {
+                if (w > 510) x = 14;
                 Fill(new Rect(x,y,320,318), Navy);
                 Label(new Rect(x,y+9,320,42), "POLO CRICKET", 26);
                 Label(new Rect(x,y+49,320,26), "Tap as the ball bounces", 14);
@@ -80,9 +81,10 @@ namespace Polo.Cricket
             string score = $"{game.Runs}/{game.Wickets}    {game.Balls/6}.{game.Balls%6} ov";
             if (screen == ScreenState.Playing)
             {
-                Fill(new Rect(0,0,w,58), Navy);
+                float scoreX = (w - 84) / 2 - 63;
+                Fill(new Rect(scoreX,6,126,40), Navy);
                 if (Button(new Rect(6,6,62,46), "Back")) Session.Back();
-                Label(new Rect(69,6,w-223,46), score, 14);
+                Label(new Rect(scoreX,6,126,40), score, 14);
                 if (Button(new Rect(w-152,6,72,46), "Crowd")) Session.Inspect(true);
                 if (game.LastDelivery != null && Button(new Rect(w-76,6,70,46), "Replay")) Session.Inspect(false);
                 string cue = game.Frame >= QuickOver.Contact
