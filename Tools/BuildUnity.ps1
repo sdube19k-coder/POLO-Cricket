@@ -1,14 +1,15 @@
 param(
     [string]$Editor = 'E:\POLO\Editor\6000.3.31f1\Editor\Unity.exe',
-    [switch]$Android
+    [switch]$Android, [switch]$Windows
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/..").Path
 $project = Join-Path $root 'Unity'
-$log = Join-Path $root 'unity-build.log'
-$method = if ($Android) { 'Android' } else { 'Verify' }
+$log = Join-Path $root $(if ($Windows) { "windows-build.log" } elseif ($Android) { "android-build.log" } else { "unity-build.log" })
+$method = if ($Android) { 'Android' } elseif ($Windows) { 'Windows' } else { 'Verify' }
 $arguments = @('-batchmode','-nographics','-quit','-projectPath',('"' + $project + '"'),
     '-logFile',('"' + $log + '"'),'-executeMethod',"Polo.Cricket.Editor.MatchBuild.$method")
+if ($Windows) { $arguments += @('-buildTarget','Win64') }
 if ($Android) { $arguments += @('-buildTarget','Android') }
 $previous = $env:UPM_CACHE_ROOT
 try {

@@ -40,7 +40,8 @@ namespace Polo.Cricket.Editor
             var model = (GameObject)PrefabUtility.InstantiatePrefab(
                 AssetDatabase.LoadAssetAtPath<GameObject>(Model));
             ApplyKitMaterials(model);
-            var animator = model.GetComponent<Animator>() ?? model.AddComponent<Animator>();
+            var animator = model.GetComponent<Animator>();
+            if (!animator) animator = model.AddComponent<Animator>();
             var clip = AssetDatabase.LoadAllAssetsAtPath(Model).OfType<AnimationClip>()
                 .Single(c => c.name == "Drive");
             if (Mathf.Abs(clip.length - 167f / 60f) > .02f)
@@ -50,9 +51,15 @@ namespace Polo.Cricket.Editor
             if (!controller)
             {
                 controller = AnimatorController.CreateAnimatorControllerAtPath(Output + "Drive.controller");
-                controller.AddMotion(clip);
+
             }
-            controller.layers[0].stateMachine.defaultState.motion = clip;
+            // Recover an interrupted first import without replacing the asset GUID.
+            if (controller.layers.Length == 0) controller.AddLayer("Base Layer");
+            var machine = controller.layers[0].stateMachine;
+            if (!machine.defaultState) machine.defaultState = controller.AddMotion(clip);
+            machine.defaultState.motion = clip;
+            EditorUtility.SetDirty(controller);
+            AssetDatabase.SaveAssets();
             animator.runtimeAnimatorController = controller;
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
@@ -127,7 +134,18 @@ namespace Polo.Cricket.Editor
                     material = new Material(shader);
                     AssetDatabase.CreateAsset(material, path);
                 }
-                material.color = source.color;
+                // Blender Workbench stores display colours outside the imported
+                // shader graph. Restore the named palette in sRGB explicitly.
+                string hex = source.name switch
+                {
+                    "blue" => "#1855db", "red" => "#ef572c", "ink" => "#10213e",
+                    "ivory" => "#fff5dd", "mint" => "#20dda8", "ash" => "#e7ad61",
+                    "skin" => "#a65c39", "ball" => "#e51132", "green" => "#368059",
+                    "lime" => "#448d60", "clay" => "#d4b17a", "stand" => "#304969",
+                    _ => null
+                };
+                material.color = hex != null && ColorUtility.TryParseHtmlString(hex, out var tint)
+                    ? tint : source.color;
                 material.SetFloat("_Smoothness", .23f);
                 EditorUtility.SetDirty(material);
                 renderer.sharedMaterial = material;

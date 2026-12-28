@@ -42,20 +42,44 @@ namespace Polo.Cricket.Editor
                 throw new InvalidOperationException("FBX pitch scale or ball timing is incorrect.");
 
             clip.SampleAnimation(match.batter.gameObject, 83 / 60f);
-            var mesh = new Mesh();
-            try
+            // The blade is rigidly bound to one bone. Evaluate its eight local
+            // bounding corners through the bind pose once, preserving FBX units.
+            int index = Array.FindIndex(blade.bones, bone => bone && bone.name == "Blade");
+            if (index < 0) throw new InvalidOperationException("Missing blade bone.");
+            var world = blade.bones[index].localToWorldMatrix * blade.sharedMesh.bindposes[index];
+            var local = blade.sharedMesh.bounds;
+            var bounds = new Bounds(world.MultiplyPoint3x4(local.center), Vector3.zero);
+            for (int corner = 0; corner < 8; corner++)
             {
-                blade.BakeMesh(mesh);
-                var bounds = new Bounds(blade.transform.TransformPoint(mesh.vertices[0]), Vector3.zero);
-                foreach (Vector3 vertex in mesh.vertices)
-                    bounds.Encapsulate(blade.transform.TransformPoint(vertex));
-                float gap = Vector3.Distance(contact, bounds.ClosestPoint(contact));
-                if (Mathf.Abs(gap - .036f) > .006f)
-                    throw new InvalidOperationException($"Bat clearance at frame 84 was {gap:F4} m.");
+                var signs = new Vector3((corner & 1) == 0 ? -1 : 1,
+                    (corner & 2) == 0 ? -1 : 1, (corner & 4) == 0 ? -1 : 1);
+                bounds.Encapsulate(world.MultiplyPoint3x4(local.center + Vector3.Scale(local.extents, signs)));
             }
-            finally { UnityEngine.Object.DestroyImmediate(mesh); }
-
+            float gap = Vector3.Distance(contact, bounds.ClosestPoint(contact));
+            Debug.Log($"Impact {contact:F4}, blade {bounds}, clearance {gap:F4} m");
+            if (Mathf.Abs(gap - .036f) > .006f)
+                throw new InvalidOperationException($"Bat clearance at frame 84 was {gap:F4} m.");
             Debug.Log("POLO match scene, rig bindings, pitch scale and contact verified.");
+        }
+
+        [MenuItem("POLO/Build Windows game")]
+        public static void Windows()
+        {
+            Verify();
+            Directory.CreateDirectory("Builds/Windows");
+            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            PlayerSettings.defaultScreenWidth = 1280;
+            PlayerSettings.defaultScreenHeight = 720;
+            PlayerSettings.resizableWindow = true;
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { "Assets/Generated/QuickOver.unity" },
+                locationPathName = "Builds/Windows/PoloCricket.exe",
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.None
+            });
+            if (report.summary.result != BuildResult.Succeeded)
+                throw new InvalidOperationException("Windows build failed. See the Unity log.");
         }
 
         [MenuItem("POLO/Build Android development APK")]

@@ -4,7 +4,9 @@
 
 ## Play and review
 
-Open the Unity folder with Unity 6000.3.31f1 after license activation. Run **POLO → Build match and review** and press Play in QuickOver. Select Quick match, Chase 12 or the three-over high-score challenge. Tap the play area, click, or press Space near the bounce. The first tap after release locks in the shot. A perfect drive awards four, a marginal hit scores one or two and a miss loses a wicket. These prototype timing rules use one authored delivery with varying playback speed. Only challenge scores are saved locally.
+Run [PoloCricket.exe](Unity/Builds/Windows/PoloCricket.exe) from its build folder. To move the game, extract the entire [Windows archive](Unity/Builds/PoloCricket-Windows.zip) and keep the data folder and libraries beside the executable. Builds are local artifacts excluded from Git.
+
+To work in the editor, open the Unity folder with Unity 6000.3.31f1 after license activation. Run **POLO → Build match and review** and press Play in QuickOver. Select Quick match, Chase 12 or the three-over high-score challenge. Tap the play area, click, or press Space near the bounce. The first tap after release locks in the shot. A perfect drive awards four, a marginal hit scores one or two and a miss loses a wicket. These prototype timing rules use one authored delivery with varying playback speed. Only challenge scores are saved locally.
 
 Back pauses the match. Crowd and Replay stop the game clock and return to the same state. Back also works with Escape on desktop and system Back on Android using the legacy input manager. Select 30 or 60 FPS on the home screen.
 
@@ -16,7 +18,11 @@ Run the commands in PowerShell from this repository. Tools accept an editor path
 ./Tools/TestMatch.ps1
 ./Tools/CheckRuntime.ps1
 ./Tools/BuildUnity.ps1
+./Tools/BuildUnity.ps1 -Windows
+./Tools/TestPlayer.ps1 -Visible
+./Tools/PackageWindows.ps1
 ./Tools/BuildUnity.ps1 -Android
+./Tools/VerifyApk.ps1
 ```
 
 The first two checks need Visual Studio Build Tools. CheckRuntime uses installed editor libraries and excludes the URP partial class, which requires package resolution. BuildUnity requires an active Unity license and the project closed in other editors. Android also requires matching Android Build Support, SDK, NDK and OpenJDK. The development APK output is Unity/Builds/PoloCricket-dev.apk. The provisional Android identifier is com.pologames.polocricket.dev. iOS signing and builds need macOS and Xcode.

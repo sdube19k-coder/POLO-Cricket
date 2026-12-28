@@ -34,3 +34,21 @@ Unity 6000.3.31f1 is installed under E:\POLO\Editor. The earlier installer cance
 Seven runtime scripts compile with warnings as errors against the installed .NET and Unity assemblies. Editor API compilation also passes excluding MobileRendering.cs, which needs resolved URP assemblies. Standalone simulation tests cover 30/60/120 Hz, scoring boundaries, no input, pause, replay isolation, crowd return, chase, 10 wickets, 18 balls and post-contact travel. Run Tools/BuildUnity.ps1 after activation to check FBX import, rig scale, scene references and impact clearance. Check actual input, camera, crowd and performance on a device.
 
 Current tuning uses a 12-run chase, a three-over challenge, local best score and pace variation. These are adjustable prototype choices. The original character assets are unchanged. The crowd is a single low-detail section with grouped motion. Automated mobile signing, store releases and online services are outside this checkpoint.
+
+## Playable Windows checkpoint
+
+The license is now active. Unity imported the packages, compiled the URP setup and generated QuickOver and Drive. Frame 84 validation measured a 0.036 m gap from ball centre to blade face. Scene verification uses the bone bind pose so imported scale is applied once. The editor maps the named kit colours explicitly because FBX materials imported as grey.
+
+The standalone Windows game and portable ZIP are under Unity/Builds. The visible smoke test drives a six-ball innings at 60 simulated ticks per second. One visible test scored 16/2 instead of 20/1. The repeat produced the expected 20/1 and all five scene captures passed the image checks. Input stays enabled during this test, so leave the window untouched. The earlier discrepancy was not conclusively attributed. Hidden windows produced black images on this PC. Use the visible test command. The smoke test exercises match state, animation and rendering, and does not replace manual touch testing or frame-rate profiling.
+
+- [Start menu](Review/Player/Home.png)
+- [Delivery](Review/Player/Batting.png)
+- [Drive](Review/Player/Impact.png)
+- [Crowd](Review/Player/Stands.png)
+- [Result](Review/Player/Result.png)
+
+Unity Android Build Support, JDK 17, NDK r27c, SDK platforms 34–37 and build tools 36 are installed in the E drive editor. Android module installation was authorized. iOS requires a Mac and Xcode for a signed build.
+
+## Android build checkpoint
+
+Unity produced Unity/Builds/PoloCricket-dev.apk for ARM64. Tools/VerifyApk.ps1 verified APK Signature Scheme v2, a single signer, the launcher activity and the development package name. Minimum API 25, target API 36. This is a debug-signed development build. Device installation, touch responsiveness, frame pacing and thermals remain untested. The Windows ZIP and the APK are kept locally under Unity/Builds outside source control.
