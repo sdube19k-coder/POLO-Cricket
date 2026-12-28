@@ -11,6 +11,7 @@ namespace Polo.Cricket
         readonly Delivery[] plan;
         public Delivery Ball { get; private set; }
         public bool Wicket => RunOut || Caught || (Missed && Ball.Shot == Stroke.Drive);
+        public Scorebook Players { get; private set; } = new Scorebook();
         public FieldSetting Field { get; private set; } = new FieldSetting();
         public FieldSetting PreviousField { get; private set; }
         public double Shift
@@ -39,7 +40,23 @@ namespace Polo.Cricket
         public bool CanRun => Running && !SecondCall.HasValue && Frame<120 && (Target==0 || Runs+1<Target);
         public bool RunOut => SecondCall.HasValue && Frame>=ReturnFrame && Turn+28>ReturnFrame;
         // Reserve two seconds for the sprint and throw. Replay uses the same source frames.
-        public double ClockRate => Running ? 35 : Caught ? 48 : Pace;
+        // If no shot was committed at the bounce, ease the remaining approach
+        // into one out-and-back window. The ball never reverses or repeats.
+        const double Turnaround = 10, Tail = 30;
+        bool Extended => !tap.HasValue || tap.Value>Ball.BounceFrame+1e-7;
+        public double ClockRate => Running ? 35 : Caught ? 48 :
+            Extended && Frame>=Ball.BounceFrame && Frame<Contact ?
+                Pace*(Contact-Ball.BounceFrame)/Tail : Pace;
+        double Cursor
+        {
+            get
+            {
+                double delta=(tap??Frame)-Ball.BounceFrame;
+                return delta<=0 ? delta : delta*Tail/(Contact-Ball.BounceFrame);
+            }
+        }
+        public bool Returning => Cursor>Turnaround;
+        public double Marker => Returning ? 2*Turnaround-Cursor : Cursor;
         public double Crossing(double frame)
         {
             double first = Math.Max(0,Math.Min(1,(frame-87)/25));
@@ -53,7 +70,7 @@ namespace Polo.Cricket
         public int Limit => limit;
         public double Pace => Ball.Pace;
         public double? TapFrame => tap;
-        public double Timing => (tap ?? Ball.BounceFrame) - Ball.BounceFrame;
+        public double Timing => tap.HasValue ? Marker : 0;
         public bool Won => Target > 0 && Runs >= Target;
         bool InningsClosed => Balls >= limit || Won || Wickets >= 10;
         public QuickOver LastDelivery { get; private set; }
@@ -115,7 +132,7 @@ namespace Polo.Cricket
                     double back = Math.Max(0, (Frame - 99) / (End - 99));
                     return Ready - (Ready - 1) * back * back * (3 - 2 * back);
                 }
-                double error = tap.Value - Ball.BounceFrame;
+                double error = Timing;
                 double start = Math.Max(Ready, tap.Value);
                 double hit = Math.Abs(error) <= 8 ? Contact : Contact + Math.Max(-7, error * .55);
                 if (Frame <= start) return Ready;
@@ -134,12 +151,12 @@ namespace Polo.Cricket
                 double before = Frame;
                 // Split large time steps at contact and the throw so scoring is frame-rate independent.
                 double rate = ClockRate;
-                double stop = before<Contact ? Contact : Running && before<ReturnFrame ? ReturnFrame :
+                double stop = before<Ball.BounceFrame ? Ball.BounceFrame : before<Contact ? Contact : Running && before<ReturnFrame ? ReturnFrame :
                     Caught && before<Decision ? Decision : End;
                 double step = Math.Min(remaining * rate, stop - before);
                 Frame += step;
                 remaining -= step / rate;
-                if (Frame>=stop && stop!=End)
+                if (Frame>=stop && stop>=Contact && stop!=End)
                 {
                     if(stop==Contact && tap.HasValue && Math.Abs(Timing)<=8)
                         Play=new FieldPlay(Ball,Timing,Field.Spots);
@@ -147,6 +164,7 @@ namespace Polo.Cricket
                 }
                 if (Frame >= End && !InningsClosed)
                 {
+                    Players=Players.Next(LastRuns,Balls%6==0);
                     if(Balls%6==0) Over=new string[6];
                     PreviousField=Field;
                     Field=new FieldSetting(Field,this);
@@ -163,7 +181,7 @@ namespace Polo.Cricket
 
         void Resolve()
         {
-            double error = (tap ?? double.PositiveInfinity) - Ball.BounceFrame;
+            double error = tap.HasValue ? Timing : double.PositiveInfinity;
             double gap = Math.Abs(error);
             LastRuns = Running ? (SecondCall.HasValue && !RunOut ? 2 : 1) : (Play?.Boundary ?? 0);
             Feedback = !tap.HasValue ? "Bowled" : gap > 6 ?
@@ -177,6 +195,7 @@ namespace Polo.Cricket
             if (Caught) Feedback = Edge ? "Caught behind" : "Caught";
             if (Running) Feedback = RunOut ? "Run out" : "Safe";
             if (Missed && !Wicket && !tap.HasValue) Feedback = "Left alone";
+            Players=Players.Record(LastRuns,Wicket?(RunOut?"Run out":Caught?Feedback:"Bowled"):null);
             Over = Balls%6==1 ? new string[6] : (string[])Over.Clone();
             Over[(Balls-1)%6]=RunOut?"1+W":Wicket?"W":LastRuns.ToString();
             History = (Balls % 6 == 1 ? "" : History + "   ") + Over[(Balls-1)%6];

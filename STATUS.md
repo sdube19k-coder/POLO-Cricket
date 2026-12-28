@@ -99,3 +99,11 @@ FieldSetting chooses a new layout at the end of a completed play, before the nex
 Azure and Ember identify the existing blue and orange kits. The lower third includes completed overs in cricket notation, current and required rates, the chase equation, a six-ball ribbon and the seamer’s figures. Run-outs count against the team only. TestPlayer captures the opening, late-over and chase fields. TestMatch exercises 1,800 layouts, including movement bounds, pressure decisions, replay consistency and over resets.
 
 Both Windows matches and the chase capture passed. The run-out frame shows three wickets lost and two credited to the seamer. All 13 README image links were checked.
+
+## Named players and return timing
+
+Scorebook stores eleven fictional batters and five bowlers. Ball outcomes update an independent snapshot, with changes of ends and replacements applied before the next delivery. A run-out on the attempted second run removes the original striker and credits the completed single. The next over changes both ends and bowler. The character rigs remain shared by each side.
+
+An uncommitted swing gets one return pass. On the bounce the remaining approach uses a longer timing window, with the ball continuing forward. Both directions use the same timing bands. The first tap locks the swing. Tests cover changes of ends, new batters, bowler rotation, run-outs, snapshots and 864 second-pass shots at 30, 60 and 120 simulated FPS. The gallery includes the return marker and the batting and bowling tables.
+
+Windows verification passed with the return-sweep six, 30/1 boundary match, 10/3 fielding match and chase. The fielding scorecard showed five batters and two wickets credited to Jassi Bhumra. Verified all 15 README gallery links.

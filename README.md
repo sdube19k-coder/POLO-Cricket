@@ -6,7 +6,7 @@ A fast, offline batting game in Unity. Play a single over, chase 12 in six balls
 
 ## How to play
 
-1. **Watch the bounce.** The meter shows the pace, line and length. Tap, click or press Space when the white marker reaches gold for six. The batter selects a straight drive, cover drive or pull.
+1. **Watch the bounce.** The meter shows the pace, line and length. Tap, click or press Space when the white marker reaches gold for six. If you miss the first pass without tapping, the marker turns cyan and sweeps back through gold once. Tap on the return for another chance at six. Your first swing locks the shot. The batter selects a straight drive, cover drive or pull.
 2. **Read the field.** A less precise shot can go for four or stay in play. The first run starts automatically. When **Tap for two** appears, tap again to turn back. A deep fielder gives you more time. Against a close fielder, keep the single.
 3. **Beat the throw.** A late return to the crease loses a wicket. The completed first run still counts. An early mistimed shot can carry to a diving fielder. A late edge can go to the keeper. Watch for **Dropped!** when a fielder only gets fingertips to the ball. Cover can still pick it up and throw down the stumps.
 4. **Review the play.** Pause with the top-right button or Escape. Replay and Crowd freeze the live match clock. Choose 30 or 60 FPS on the home screen. Only challenge best scores are saved locally.
@@ -15,11 +15,17 @@ A fast, offline batting game in Unity. Play a single over, chase 12 in six balls
 
 The captain reviews completed shots before each delivery. Recent boundaries carry more weight than older singles. The inset shows the opening field, with a gold ring around the defender covering the strongest scoring direction. Watch the ring move in to stop singles, spread out to protect the boundary or attack after a wicket. Positions settle before release, so shots can find different gaps as the innings develops.
 
-The lower strip shows Azure batting against Ember, runs and wickets, overs, current run rate (CRR) and the last six balls of the current over. During a chase, it adds the runs needed, balls remaining and required rate (RRR). After contact it shows the seamer’s wickets, runs conceded, overs and pace. A run-out adds a team wicket only.
+The lower strip shows Azure batting against Ember, runs and wickets, overs, current run rate (CRR) and the last six balls of the current over. During a chase, it adds the runs needed, balls remaining and required rate (RRR). The star on the live strip marks the striker. Batter figures show runs (balls), and the current bowler’s figures show wickets–runs (overs). A run-out counts as a team wicket only.
+
+Turesh Maina and Vikas Mogli open against Jassi Bhumra. A single changes the strike. At the end of an over the batters change ends again and a new bowler takes over. A single on ball six therefore keeps the same batter on strike. Wickets bring in the next available batter.
+
+Choose **Full scorecard** from pause or the result screen to see each batter’s boundaries and strike rate, plus each bowler’s dot balls and economy. The scorecard marks unbeaten batters with a star.
 
 | Opening field | Chase after a cover drive |
 | --- | --- |
 | ![Opening positions](Review/Player/Batting.png) | ![Protecting the single](Review/Player/Chase.png) |
+| **Second timing pass** | **Individual figures** |
+| ![Cyan return marker](Review/Player/Return.png) | ![Full innings scorecard](Review/Player/Scorecard.png) |
 | **Running between wickets** | **Return to the keeper** |
 | ![Running two](Review/Player/Running.png) | ![Run-out](Review/Player/RunOut.png) |
 | **Diving catch** | **Caught behind** |
@@ -57,6 +63,7 @@ The first two checks need Visual Studio Build Tools. CheckRuntime uses installed
 | Module | Responsibility |
 | --- | --- |
 | Delivery | Shuffled line, length, pace, bounce and shot selection |
+| Scorebook | Fictional lineups, strike changes, individual figures and batting order |
 | QuickOver | Timing, score, wickets, target and replay snapshot |
 | MatchSession | Match modes, navigation, pause and replay clocks |
 | FieldSetting | Weighted shot history, match pressure and opening positions for each delivery |

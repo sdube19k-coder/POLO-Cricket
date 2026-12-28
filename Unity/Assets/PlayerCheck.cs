@@ -25,12 +25,21 @@ namespace Polo.Cricket
             yield return Save("Home");
             var session = match.Session;
             session.Start(Mode.Quick,73);
-            bool inspected = false;
+            bool inspected = false, secondPass=false;
             var seen = new System.Collections.Generic.HashSet<Stroke>();
             for (int i = 0; i < 850 && session.Screen != ScreenState.Result; i++)
             {
                 var over = session.Game;
-                if (over.CanSwing && over.Frame >= over.Ball.BounceFrame-.75 && (over.Ball.Shot!=Stroke.Drive || over.Wickets>0)) over.Swing();
+                if(over.Balls==0 && over.CanSwing)
+                {
+                    if(over.Returning && !secondPass)
+                    {
+                        secondPass=true;
+                        yield return Save("Return");
+                    }
+                    if(over.Returning && over.Marker<=.75) over.Swing();
+                }
+                else if (over.CanSwing && over.Frame >= over.Ball.BounceFrame-.75 && (over.Ball.Shot!=Stroke.Drive || over.Wickets>0)) over.Swing();
                 if (i == 36) yield return Save("Batting");
                 if (over.Balls==4 && over.Frame>=45 && over.Frame<47) yield return Save("DeepField");
                 if (over.LastRuns==6 && seen.Add(over.Ball.Shot))
@@ -50,7 +59,7 @@ namespace Polo.Cricket
                 yield return null;
             }
             yield return Save("Result");
-            bool passed = session.Screen == ScreenState.Result && seen.Count==3 && session.Game.Sixes==5 && session.Game.Runs == 30 &&
+            bool passed = secondPass && session.Screen == ScreenState.Result && seen.Count==3 && session.Game.Sixes==5 && session.Game.Runs == 30 &&
                 session.Game.Wickets == 1 && session.Game.Balls == 6;
             // Exercise the return throw, both kinds of catch, and a safe single.
             session.Start(Mode.Quick,73);
@@ -62,7 +71,7 @@ namespace Polo.Cricket
                 // Pin test input to sub-frame times to exercise narrow fingertip chances.
                 if(g.CanSwing)
                 {
-                    double wait=(g.Ball.BounceFrame+offsets[g.Balls]-g.Frame)/g.Pace;
+                    double wait=(offsets[g.Balls]-g.Marker)/g.Pace;
                     if(wait<=1.0/60+.00001) { g.Advance(wait); g.Swing(); }
                 }
                 if(g.CanRun && g.Frame>=93 && (g.Balls==0 || g.Balls==4)) g.Swing();
@@ -74,6 +83,13 @@ namespace Polo.Cricket
                 yield return null;
             }
             yield return Save("FieldResult");
+            var book=session.Game.Players;
+            passed &= book.Used==5 && book.Striker.Runs==6 && book.Partner.Runs==3 &&
+                book.Current.Wickets==2 && book.Current.Runs==10;
+            var hud=FindFirstObjectByType<MatchHud>();
+            hud.showCard=true;
+            yield return Save("Scorecard");
+            hud.showCard=false;
             Debug.Log($"Field test {session.Game.Runs}/{session.Game.Wickets} {session.Game.History}");
             passed &= captured.Count==8 && session.Game.Finished && session.Game.Runs==10 && session.Game.Wickets==3;
             session.Start(Mode.Chase,73);

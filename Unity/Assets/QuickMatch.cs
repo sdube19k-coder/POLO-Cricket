@@ -135,7 +135,7 @@ namespace Polo.Cricket
             float distance = Mathf.Max(5.5f, 3.5f / lens.aspect);
             Vector3 origin = contact - forward * .5f;
             Vector3 eye = origin + (side * .42f - forward) * distance + Vector3.up * 1.34f;
-            Vector3 target = origin + Vector3.up * .97f + forward * .7f;
+            Vector3 target = origin + Vector3.up * .79f + forward * .7f;
             if (Session.Screen == ScreenState.Home && lens.aspect > 1.45f)
             {
                 // A front three-quarter portrait leaves the left side clear for the menu.

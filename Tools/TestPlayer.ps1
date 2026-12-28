@@ -17,7 +17,7 @@ if ($player.ExitCode -ne 0 -or !(Select-String -Path $log -SimpleMatch 'POLO pla
     throw "Player verification failed. Check $log"
 }
 Add-Type -AssemblyName System.Drawing
-foreach ($name in 'Home','Batting','DeepField','Chase','Impact','Cover','Drive','Pull','Six','Running','Dive','Drop','Recovery','Takeoff','Landing','Keeper','RunOut','FieldResult','Stands','Result') {
+foreach ($name in 'Home','Batting','Return','Scorecard','DeepField','Chase','Impact','Cover','Drive','Pull','Six','Running','Dive','Drop','Recovery','Takeoff','Landing','Keeper','RunOut','FieldResult','Stands','Result') {
     $path=Get-Item "$root/Review/Player/$name.png"
     if ($path.LastWriteTime -lt $started) { throw "Missing new capture for $name" }
     $bitmap=[Drawing.Bitmap]::new($path.FullName)

@@ -110,7 +110,7 @@ class QuickOverTests
             Check(innings.Shift==1 && innings.Station(1).Distance(original.Spots[1])>.3);
         }
         var attack=new QuickOver();
-        attack.Advance(153.01/attack.Pace);
+        attack.Advance((153.01+30-(84-attack.Ball.BounceFrame))/attack.Pace);
         Check(attack.Field.Tactic=="ATTACK" && attack.Over[0]=="W");
         for(int seed=0;seed<100;seed++)
         {
@@ -131,6 +131,44 @@ class QuickOverTests
             }
         }
         Console.WriteLine("Field rotation, pressure, replay and 1,800 layouts passed");
+        var opening=new Scorebook();
+        var single=opening.Record(1,null);
+        Check(single.Next(1,false).Striker.Name=="Vikas Mogli");
+        Check(single.Next(1,true).Striker.Name=="Turesh Maina");
+        Check(single.Next(1,true).Current.Name!=opening.Current.Name);
+        Check(opening.Record(2,null).Next(2,false).Striker.Name=="Turesh Maina");
+        var lost=opening.Record(1,"Run out");
+        Check(lost.Current.Wickets==0 && lost.Striker.Runs==1);
+        Check(lost.Next(1,false).Striker.Name=="Rohan Shetty");
+        var caught=opening.Record(0,"Caught");
+        Check(caught.Current.Wickets==1 && caught.Next(0,true).Partner.Name=="Rohan Shetty");
+        Check(opening.Striker.Balls==0 && single.Striker.Balls==1);
+        for(int seed=0;seed<24;seed++)
+        foreach(int fps in new[]{30,60,120})
+        {
+            var g=new QuickOver(2,0,true,seed);
+            for(int i=0;i<12;i++)
+            {
+                while(!g.Returning || g.Marker>1.6) g.Advance(1.0/fps);
+                Check(g.CanSwing && Math.Abs(g.Marker)<=1.65);
+                g.Swing();
+                double locked=g.Timing;
+                g.Swing();
+                Check(g.Timing==locked);
+                while(g.Balls==i) g.Advance(1.0/fps);
+                Check(g.LastRuns==6 && g.Players.Striker.Balls==i%6+1);
+                Check(g.Players.Current.Balls==i%6+1);
+                Check(g.Players.Current.Runs==6*(i%6+1));
+                if(i<11) while(g.Frame>=84) g.Advance(1.0/fps);
+                if(i==5)
+                {
+                    Check(g.Players.Striker.Name=="Vikas Mogli" && g.Players.Current.Balls==0);
+                    Check(g.Replay().Players.Striker.Name=="Turesh Maina");
+                }
+            }
+            Check(g.Players.Striker.Runs==36 && g.Players.Partner.Runs==36);
+        }
+        Console.WriteLine("Player changes, over-end singles, run-outs, snapshots and 864 return sweeps passed");
         var session = new MatchSession();
         session.Start(Mode.Chase);
         session.Back();

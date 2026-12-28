@@ -93,6 +93,7 @@ namespace Polo.Cricket
             h = safe.height/Scale;
             var saved = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(new Vector3(safe.x,Screen.height-safe.yMax),Quaternion.identity,Vector3.one*Scale);
+            if(Session.Screen==ScreenState.Playing || Session.Screen==ScreenState.Home) showCard=false;
             switch (Session.Screen)
             {
                 case ScreenState.Home: Home(); break;
@@ -158,7 +159,7 @@ namespace Polo.Cricket
         static string EventName(QuickOver g)
         {
             if(g.Frame<QuickOver.Contact)
-                return g.TapFrame.HasValue?"LOCKED":Mathf.Abs((float)(g.Frame-g.Ball.BounceFrame))<=6?"TAP NOW":"GET READY";
+                return g.TapFrame.HasValue?"LOCKED":g.Returning?"TAP ON RETURN":Mathf.Abs((float)g.Marker)<=6?"TAP NOW":"GET READY";
             if(g.Caught) return g.Frame<g.Decision?"IN THE AIR":g.Edge?"CAUGHT BEHIND":"CAUGHT";
             if(g.RunOut) return "RUN OUT";
             if(g.Running && g.Frame<g.Decision)
@@ -173,7 +174,7 @@ namespace Polo.Cricket
         // affect over notation, rates and the ball-by-ball ribbon.
         void Broadcast(QuickOver g)
         {
-            float width=Mathf.Min(w-24,990), x=(w-width)/2, y=h-(Tall?143:99);
+            float width=Mathf.Min(w-24,990), x=(w-width)/2, y=h-(Tall?199:123);
             float main=y+(Tall?63:38);
             string overs=$"{g.Balls/6}.{g.Balls%6}";
             int left=g.Limit-g.Balls, need=Mathf.Max(0,g.Target-g.Runs);
@@ -192,15 +193,16 @@ namespace Polo.Cricket
             float start=Tall?x+18:x+430,end=x+width-21,mid=Tall?y+47:y+19;
             if(incoming)
             {
-                float step=(end-start)/45;
+                // Reflect the marker at the far end. Both passes share the same gold zone.
+                float step=(end-start)/((float)ball.BounceFrame-39+10);
                 float aim=start+step*((float)ball.BounceFrame-39);
-                float marker=start+step*Mathf.Clamp((float)(g.TapFrame??g.Frame)-39,0,45);
+                float marker=Mathf.Clamp(aim+step*(float)g.Marker,start,end);
                 Box(start,mid-4,end-start,8,Glass,4);
                 Box(aim-6*step,mid-4,12*step,8,Coral,4);
                 Box(aim-1.65f*step,mid-7,3.3f*step,14,Gold,6);
-                Box(marker-6,mid-10,12,20,White,6);
+                Box(marker-6,mid-10,12,20,g.Returning?Aqua:White,6);
             }
-            else Text(start,mid-12,end-start,24,$"SEAMER   {g.BowlerWickets}-{g.Runs}    ({overs})     /     {ball.Speed} km/h",14,Aqua,true);
+            else Text(start,mid-12,end-start,24,$"{g.Players.Striker.Name}    {g.Players.Striker.Line}    /    {ball.Speed} km/h",14,Aqua,true);
             Box(x,main,width,51,new Color(.065f,.12f,.26f),9);
             Box(x,main,114,51,Blue,9);
             Text(x+12,main+2,102,27,"AZURE",19,White,false,true);
@@ -210,18 +212,34 @@ namespace Polo.Cricket
             Text(x+229,main+2,76,26,overs,19,White,true);
             Text(x+229,main+25,76,22,$"OF {g.Limit/6} OV",11,Soft,true);
             float right=x+width;
+            float info=main+51;
             if(!Tall)
             {
-                float available=width-310-208;
-                Text(x+309,main+2,available,26,equation,17,Gold,true);
-                string sub=g.Target>0 && left>0 && need>0?$"CRR  {rate}     RRR  {need*6f/left:F2}":$"{left} BALLS LEFT";
-                Text(x+309,main+26,available,19,sub,12,Soft,true);
+                // Reserve a fixed rail for the six delivery markers on the right.
+                float a=x+311, room=width-311-207, cut=room*.56f;
+                int font=room<315?12:14;
+                Text(a,main+2,cut,22,"* "+g.Players.Striker.Name,font,Gold);
+                Text(a,main+25,cut,22,"   "+g.Players.Partner.Name,font,White);
+                Text(a+cut-52,main+2,50,22,g.Players.Striker.Line,14,Gold,true);
+                Text(a+cut-52,main+25,50,22,g.Players.Partner.Line,14,White,true);
+                Box(a+cut,main+7,1,37,Glass,0);
+                Text(a+cut+3,main+2,room-cut,22,g.Players.Current.Name,14,White,true);
+                Text(a+cut+3,main+25,room-cut,22,g.Players.Current.Figures,14,Aqua,true);
+                Box(x,info,width,24,Night,7);
+                Text(x+14,info,207,24,g.Target>0?$"TARGET  {g.Target}":$"{left} BALLS LEFT",12,Aqua);
+                Text(x+210,info,width-420,24,equation,14,Gold,true);
+                string sub=g.Target>0 && left>0 && need>0?$"CRR  {rate}    RRR  {need*6f/left:F2}":$"ECON  {g.Players.Current.Economy}";
+                Text(right-214,info,207,24,sub,12,White,true);
             }
             else
             {
                 Text(right-90,main,90,51,"CRR "+rate,12,Gold,true);
-                Box(x,main+50,width,26,Night,7);
-                Text(x+11,main+50,165,26,g.Target>0?equation:$"{left} BALLS LEFT",13,Aqua);
+                Box(x,info,width,76,Night,8);
+                Text(x+11,info,165,26,g.Target>0?equation:$"{left} BALLS LEFT",13,Aqua);
+                Text(x+10,info+26,214,22,$"* {g.Players.Striker.Name}   {g.Players.Striker.Line}",13,Gold);
+                Text(x+10,info+48,214,22,$"   {g.Players.Partner.Name}   {g.Players.Partner.Line}",13,White);
+                Text(right-170,info+26,162,22,g.Players.Current.Name,13,White,true);
+                Text(right-170,info+48,162,22,g.Players.Current.Figures,13,Aqua,true);
             }
             float cy=Tall?main+63:main+25;
             for(int i=0;i<6;i++)
@@ -244,12 +262,50 @@ namespace Polo.Cricket
             Broadcast(game);
         }
 
+        internal bool showCard;
+        void Scorecard(QuickOver g)
+        {
+            var book=g.Players;
+            int spells=0;
+            for(int i=0;i<book.BowlerCount;i++) if(book.Bowling(i).Balls>0) spells++;
+            float height=169+21*book.Used+22*spells;
+            float width=Mathf.Min(550,w-24), x=(w-width)/2, y=(h-height)/2;
+            float bowlTop=y+119+21*book.Used;
+            Box(x,y,width,height,Night,20);
+            Text(x+18,y+6,width-138,44,$"AZURE   {g.Runs}-{g.Wickets}",21,Gold,false,true);
+            if(Button(x+width-106,y+7,94,"Back")) showCard=false;
+            void Row(float top,string name,string a,string b,string c,string d,string e,Color colour)
+            {
+                Text(x+15,top,width*.39f,21,name,13,colour);
+                float col=width*.116f;
+                for(int i=0;i<5;i++)
+                    Text(x+width*.395f+col*i,top,col,21,i==0?a:i==1?b:i==2?c:i==3?d:e,12,colour,true);
+            }
+            Row(y+65,"BATTERS","R","B","4s","6s","SR",Aqua);
+            for(int i=0;i<book.Used;i++)
+            {
+                var b=book.Batting(i);
+                string suffix=b.Dismissal==null?" *":"";
+                Row(y+87+21*i,b.Name+suffix,b.Runs.ToString(),b.Balls.ToString(),b.Fours.ToString(),
+                    b.Sixes.ToString(),b.StrikeRate,b.Dismissal==null?Gold:White);
+            }
+            Text(x+15,bowlTop-30,width-30,22,"* Not out",12,Soft);
+            Row(bowlTop,"BOWLERS","OV","W","R","DOT","ECON",Aqua);
+            for(int i=0;i<book.BowlerCount;i++)
+            {
+                var b=book.Bowling(i);
+                if(b.Balls>0) Row(bowlTop+23+22*i,b.Name,b.Overs,b.Wickets.ToString(),b.Runs.ToString(),
+                    b.Dots.ToString(),b.Economy,White);
+            }
+        }
+
         void Summary(QuickOver game)
         {
+            if(showCard) { Scorecard(game); return; }
             bool paused = Session.Screen==ScreenState.Paused;
-            float x=w/2-170,y=h/2-185;
+            float x=w/2-170,y=h/2-215;
             Box(0,0,w,h,new Color(.03f,.02f,.1f,.66f),0);
-            Box(x-18,y-14,376,402,Ink,30);
+            Box(x-18,y-14,376,464,Ink,30);
             string title=paused?"PAUSED":game.Won?"CHASE WON":game.Target>0?"CHASE LOST":"INNINGS OVER";
             Text(x,y,340,45,title,28,Gold,true,true);
             Text(x,y+43,340,61,$"{game.Runs}/{game.Wickets}",52,White,true,true);
@@ -263,6 +319,7 @@ namespace Polo.Cricket
             if (Button(x+176,y+242,164,"Crowd")) Session.Inspect(true);
             if (Button(x,y+306,164,paused?"Restart":"Quick match")) Session.Start(paused?Session.Mode:Mode.Quick);
             if (Button(x+176,y+306,164,"Home")) Session.Home();
+            if (Button(x,y+370,340,"Full scorecard")) showCard=true;
         }
     }
 }
