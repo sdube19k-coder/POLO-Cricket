@@ -22,7 +22,15 @@ namespace Polo.Cricket
         StandCrowd crowd;
         FieldTeam team;
         ScreenState previous;
-        float crowdBlend;
+        public bool RunUp => Session.Screen==ScreenState.Playing && Session.Game.Frame<28;
+        public bool Celebration => Session.Screen==ScreenState.Playing &&
+            Session.Game.LastRuns>=4 && Session.Game.Frame>=134;
+
+        public void ChooseOvers(int value)
+        {
+            Session.SelectOvers(value);
+            PlayerPrefs.SetInt("overs",value);
+        }
 
         void Sample(Animator actor, double frame, Stroke stroke = Stroke.Drive)
         {
@@ -32,6 +40,13 @@ namespace Polo.Cricket
 
         void Start()
         {
+#if UNITY_ANDROID || UNITY_IOS
+            // Respect either landscape grip, even with portrait rotation locked.
+            Screen.autorotateToLandscapeLeft = Screen.autorotateToLandscapeRight = true;
+            Screen.autorotateToPortrait = Screen.autorotateToPortraitUpsideDown = false;
+            Screen.orientation = ScreenOrientation.AutoRotation;
+#endif
+            Session.SelectOvers(PlayerPrefs.GetInt("overs",3));
             Best = PlayerPrefs.GetInt("challengeBest", 0);
             SetRate(PlayerPrefs.GetInt("frameRate", 60));
             hud = gameObject.AddComponent<MatchHud>();
@@ -77,7 +92,10 @@ namespace Polo.Cricket
                 swing |= touch.phase == TouchPhase.Began && hud.InPlayArea(touch.position);
             }
             else if (Input.GetMouseButtonDown(0)) swing |= hud.InPlayArea(Input.mousePosition);
-            Session.Advance(Mathf.Min(Time.deltaTime, .1f), swing);
+            // Let the opener and boundary cutaway breathe. Never change the
+            // delivery speed or the tap window once the batting camera takes over.
+            float speed=RunUp && Session.Game.Balls%6==0 ? .48f : Celebration ? .42f : 1;
+            Session.Advance(Mathf.Min(Time.deltaTime, .1f)*speed, swing);
             if (Session.Screen == ScreenState.Result && previous != ScreenState.Result &&
                 Session.Mode == Mode.Challenge && Session.Game.Runs > Best)
             {
@@ -117,15 +135,13 @@ namespace Polo.Cricket
             liveBall.position = ball;
             // Compensate for perspective on a phone without changing the contact radius.
             float far = Mathf.InverseLerp(1, 14, Vector3.Distance(contact,ball));
-            liveBall.localScale = Vector3.one * (.072f + far*.13f);
+            liveBall.localScale = Vector3.one * (.072f + (RunUp ? 0 : far*.13f));
 
             bool watching = Session.Screen == ScreenState.Crowd;
             // The audience camera can linger on the previous reaction between deliveries.
             var reaction = watching ? Session.Game.LastDelivery : delivery;
             float elapsed = watching ? (float)Session.CrowdTime : after / 60;
             crowd.React(reaction?.LastRuns ?? -1, elapsed);
-            crowdBlend = Mathf.MoveTowards(crowdBlend, watching ? 1 : 0, Time.deltaTime * 5);
-            if (previous == ScreenState.Crowd && !watching) crowdBlend = 0;
             FrameCamera(ball, after);
         }
 
@@ -174,9 +190,24 @@ namespace Polo.Cricket
                 eye += (ball - contact) * (.32f * follow) + Vector3.up * follow;
                 target = Vector3.Lerp(target, ball, follow);
             }
-            float blend = Mathf.SmoothStep(0, 1, crowdBlend);
-            lens.transform.position = Vector3.Lerp(eye, crowd.Focus - side * 7.25f + Vector3.up * 1.28f, blend);
-            lens.transform.LookAt(Vector3.Lerp(target, crowd.Focus, blend));
+            // Broadcast cuts avoid sweeping the camera through the pitch.
+            if(RunUp)
+            {
+                float u=(float)Session.Game.Frame/28;
+                Vector3 mark=contact+forward*(17.95f-.52f*u)+side*.17f;
+                eye=mark-forward*3.7f+side*(2.95f-.85f*u)+Vector3.up*.92f;
+                target=mark+Vector3.up*.51f;
+            }
+            if(Celebration || Session.Screen==ScreenState.Crowd)
+            {
+                float pan=Celebration ? Mathf.SmoothStep(-1.7f,1.7f,(after-50)/20) :
+                    3.4f*Mathf.Sin((float)Session.CrowdTime*.66f);
+                Vector3 focus=crowd.Focus+forward*pan;
+                eye=focus-side*8.4f+forward*1.6f+Vector3.up*1.08f;
+                target=focus-Vector3.up*(Celebration?.44f:0);
+            }
+            lens.transform.position=eye;
+            lens.transform.LookAt(target);
         }
     }
 }

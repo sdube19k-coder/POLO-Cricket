@@ -60,7 +60,7 @@ namespace Polo.Cricket
             bool hover = rect.Contains(Event.current.mousePosition);
             Color fill=primary?new Color(1,.80f,.12f):
                 title=="Challenge" || title=="Replay" || title=="Restart"?new Color(1,.44f,.68f):
-                title=="Crowd" || title=="Chase 12" || title=="Home"?new Color(.14f,.94f,.69f):
+                title=="Crowd" || title.StartsWith("Chase ") || title=="Home"?new Color(.14f,.94f,.69f):
                 title=="II"?new Color(1,.74f,.17f):new Color(.19f,.82f,1);
             Color label=new Color(.055f,.058f,.18f);
             Box(x,y+5,width,52,new Color(fill.r*.65f,fill.g*.48f,fill.b*.72f),18);
@@ -109,6 +109,7 @@ namespace Polo.Cricket
             GUI.matrix = saved;
         }
 
+        static readonly int[] Lengths={1,3,5,10,20};
         bool verticalShade;
         void Home()
         {
@@ -120,13 +121,25 @@ namespace Polo.Cricket
             }
             if (Tall) Box(0,h-645,w,645,White,0,shade);
             else Box(0,0,Mathf.Max(700,w*.78f),h,White,0,shade);
-            float x = Tall?(w-354)/2:w*.055f, y=Tall?h-460:(h-442)/2;
+            float x = Tall?(w-354)/2:w*.055f, y=Tall?h-515:(h-504)/2;
             Text(x,y,350,70,"POLO",67,White,false,true);
             Text(x,y+57,365,76,"CRICKET",69,Gold,false,true);
             Box(x+4,y+141,58,5,White,3,sunset);
             Text(x+4,y+158,370,28,"Tap at the bounce. Perfect timing hits six.",16,White);
-            if (Button(x,y+202,354,"Quick match",true,"1 OVER")) Session.Start(Mode.Quick);
-            if (Button(x,y+266,354,"Chase 12",false,"6 BALLS")) Session.Start(Mode.Chase);
+            Text(x+3,y+198,80,45,"OVERS",14,White);
+            for(int i=0;i<Lengths.Length;i++)
+            {
+                int n=Lengths[i];
+                float left=x+76+i*56;
+                bool chosen=Session.Overs==n;
+                Box(left,y+198,51,45,chosen?Gold:White,14);
+                Text(left,y+198,51,45,n.ToString(),18,Night,true);
+                if(GUI.Button(new Rect(left,y+198,51,45),GUIContent.none,GUIStyle.none)) Match.ChooseOvers(n);
+            }
+            y+=56;
+            string length=Session.Overs==1?"1 OVER":Session.Overs+" OVERS";
+            if (Button(x,y+202,354,"Bat first",true,length)) Session.Start(Mode.Quick);
+            if (Button(x,y+266,354,"Chase "+Session.ChaseTarget,false,Session.Overs*6+" BALLS")) Session.Start(Mode.Chase);
             if (Button(x,y+330,354,"Challenge",false,"3 OVERS")) Session.Start(Mode.Challenge);
             Text(x+4,y+394,200,52,"PERSONAL BEST    "+Match.Best,13,Soft);
             if (Button(x+230,y+394,124,Match.FrameRate+" FPS")) Match.SetRate(Match.FrameRate==60?30:60);
@@ -255,7 +268,13 @@ namespace Polo.Cricket
 
         void Play(QuickOver game)
         {
-            if(game.Frame<QuickOver.Contact) FieldMap(game);
+            if(Match.RunUp || Match.Celebration)
+            {
+                Box(12,12,191,54,Night,14);
+                Text(26,15,170,20,Match.RunUp?"NOW BOWLING":"IN THE STANDS",12,Gold);
+                Text(26,34,170,26,Match.RunUp?game.Players.Current.Name:game.Feedback,18,White,false,true);
+            }
+            else if(game.Frame<QuickOver.Contact) FieldMap(game);
             if (Button(w-79,12,67,"II")) Session.Back();
             if (Button(w-164,12,78,"Crowd")) Session.Inspect(true);
             if (game.LastDelivery!=null && !Tall && Button(w-256,12,85,"Replay")) Session.Inspect(false);
@@ -317,7 +336,7 @@ namespace Polo.Cricket
             }
             if (game.LastDelivery!=null && Button(x,y+242,164,"Replay")) Session.Inspect(false);
             if (Button(x+176,y+242,164,"Crowd")) Session.Inspect(true);
-            if (Button(x,y+306,164,paused?"Restart":"Quick match")) Session.Start(paused?Session.Mode:Mode.Quick);
+            if (Button(x,y+306,164,paused?"Restart":"Bat first")) Session.Start(paused?Session.Mode:Mode.Quick);
             if (Button(x+176,y+306,164,"Home")) Session.Home();
             if (Button(x,y+370,340,"Full scorecard")) showCard=true;
         }

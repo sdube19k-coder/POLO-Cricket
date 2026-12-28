@@ -1,10 +1,14 @@
 # POLO Cricket
 
-A fast, offline batting game in Unity. Play a single over, chase 12 in six balls or set a personal best across three overs.
+A fast, offline batting game in Unity. Choose 1, 3, 5, 10 or 20 overs. Bat first for a high score or chase 12 runs per over. The separate three-over Challenge keeps a personal best.
 
 ![Late-over field and broadcast score strip](Review/Player/DeepField.png)
 
 ## How to play
+
+Hold the phone in landscape with either edge up. Choose **Overs** before selecting **Bat first** or **Chase**. The first launch defaults to three overs, and future sessions remember your selection. An innings ends when you reach the target, use all the balls or lose ten wickets.
+
+The opening shot tracks the bowler before the batting view takes over ahead of release. A four or six cuts to the cheering stands. Tap **Crowd** during play for a longer moving view and **Back** to resume the same delivery.
 
 1. **Watch the bounce.** The meter shows the pace, line and length. Tap, click or press Space when the white marker reaches gold for six. If you miss the first pass without tapping, the marker turns cyan and sweeps back through gold once. Tap on the return for another chance at six. Your first swing locks the shot. The batter selects a straight drive, cover drive or pull.
 2. **Read the field.** A less precise shot can go for four or stay in play. The first run starts automatically. When **Tap for two** appears, tap again to turn back. A deep fielder gives you more time. Against a close fielder, keep the single.
@@ -21,8 +25,12 @@ Turesh Maina and Vikas Mogli open against Jassi Bhumra. A single changes the str
 
 Choose **Full scorecard** from pause or the result screen to see each batter’s boundaries and strike rate, plus each bowler’s dot balls and economy. The scorecard marks unbeaten batters with a star.
 
-| Opening field | Chase after a cover drive |
+| Match length | Bowling approach |
 | --- | --- |
+| ![Overs selector](Review/Player/Home.png) | ![Bowler run-up](Review/Player/Bowler.png) |
+| **Boundary reaction** | **Crowd camera** |
+| ![Supporters after a six](Review/Player/Celebration.png) | ![Moving crowd view](Review/Player/Stands.png) |
+| **Opening field** | **Chase after a cover drive** |
 | ![Opening positions](Review/Player/Batting.png) | ![Protecting the single](Review/Player/Chase.png) |
 | **Second timing pass** | **Individual figures** |
 | ![Cyan return marker](Review/Player/Return.png) | ![Full innings scorecard](Review/Player/Scorecard.png) |
@@ -34,8 +42,8 @@ Choose **Full scorecard** from pause or the result screen to see each batter’s
 | ![Dropped catch](Review/Player/Drop.png) | ![Chase after a deflection](Review/Player/Recovery.png) |
 | **In flight** | **Landing** |
 | ![Diving before contact](Review/Player/Takeoff.png) | ![Sliding after contact](Review/Player/Landing.png) |
-| **Home** | **Scorecard** |
-| ![Home menu](Review/Player/Home.png) | ![Fielding test scorecard](Review/Player/FieldResult.png) |
+| **Boundary** | **Scorecard** |
+| ![Six](Review/Player/Six.png) | ![Fielding test scorecard](Review/Player/FieldResult.png) |
 
 ## Open the project
 

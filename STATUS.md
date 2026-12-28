@@ -107,3 +107,11 @@ Scorebook stores eleven fictional batters and five bowlers. Ball outcomes update
 An uncommitted swing gets one return pass. On the bounce the remaining approach uses a longer timing window, with the ball continuing forward. Both directions use the same timing bands. The first tap locks the swing. Tests cover changes of ends, new batters, bowler rotation, run-outs, snapshots and 864 second-pass shots at 30, 60 and 120 simulated FPS. The gallery includes the return marker and the batting and bowling tables.
 
 Windows verification passed with the return-sweep six, 30/1 boundary match, 10/3 fielding match and chase. The fielding scorecard showed five batters and two wickets credited to Jassi Bhumra. Verified all 15 README gallery links.
+
+## Landscape, match lengths and camera direction
+
+Mobile autorotation permits either landscape grip. The menu remembers 1, 3, 5, 10 or 20 overs for batting and chase sessions. Chase targets scale by 12 per over. The separate three-over challenge retains its existing best-score record. Matches remain batting-only innings.
+
+Each run-up gets a tracking shot until source frame 28. The batting view settles before release at frame 39. The opening run-up of each over and the last 20 frames of boundary celebrations have slower presentation clocks. The active swing and running windows are unchanged. The crowd camera pans along the supporters.
+
+All five match lengths, both Windows scripted games and the Android package checks passed. The connected Samsung reported landscape at 2340 x 1080. The gallery uses game-only Windows captures of the run-up and boundary crowd. All 19 README gallery links were checked.

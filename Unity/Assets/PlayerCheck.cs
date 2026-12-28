@@ -22,12 +22,14 @@ namespace Polo.Cricket
             Time.captureFramerate = 60;
             var match = FindFirstObjectByType<QuickMatch>();
             yield return null;
+            match.Session.SelectOvers(3);
             yield return Save("Home");
+            match.Session.SelectOvers(1);
             var session = match.Session;
             session.Start(Mode.Quick,73);
             bool inspected = false, secondPass=false;
             var seen = new System.Collections.Generic.HashSet<Stroke>();
-            for (int i = 0; i < 850 && session.Screen != ScreenState.Result; i++)
+            for (int i = 0; i < 1200 && session.Screen != ScreenState.Result; i++)
             {
                 var over = session.Game;
                 if(over.Balls==0 && over.CanSwing)
@@ -40,7 +42,9 @@ namespace Polo.Cricket
                     if(over.Returning && over.Marker<=.75) over.Swing();
                 }
                 else if (over.CanSwing && over.Frame >= over.Ball.BounceFrame-.75 && (over.Ball.Shot!=Stroke.Drive || over.Wickets>0)) over.Swing();
-                if (i == 36) yield return Save("Batting");
+                if(i==19) yield return Save("Bowler");
+                if(over.Balls==0 && over.Frame>=47 && over.Frame<49) yield return Save("Batting");
+                if(over.Balls==1 && match.Celebration && over.Frame>=142 && over.Frame<143) yield return Save("Celebration");
                 if (over.Balls==4 && over.Frame>=45 && over.Frame<47) yield return Save("DeepField");
                 if (over.LastRuns==6 && seen.Add(over.Ball.Shot))
                 {

@@ -14,10 +14,20 @@ namespace Polo.Cricket
         QuickOver replay;
         ScreenState returnTo;
 
+        public int Overs { get; private set; } = 1;
+        public int ChaseTarget => Overs*12;
+
+        public void SelectOvers(int value)
+        {
+            if(value!=1 && value!=3 && value!=5 && value!=10 && value!=20)
+                throw new System.ArgumentOutOfRangeException(nameof(value));
+            Overs=value;
+        }
+
         public void Start(Mode mode, int? seed = null)
         {
             Mode = mode;
-            Game = new QuickOver(mode == Mode.Challenge ? 3 : 1, mode == Mode.Chase ? 12 : 0, true, seed);
+            Game = new QuickOver(mode == Mode.Challenge ? 3 : Overs, mode == Mode.Chase ? ChaseTarget : 0, true, seed);
             Screen = ScreenState.Playing;
         }
 

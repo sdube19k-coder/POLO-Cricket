@@ -169,6 +169,17 @@ class QuickOverTests
             Check(g.Players.Striker.Runs==36 && g.Players.Partner.Runs==36);
         }
         Console.WriteLine("Player changes, over-end singles, run-outs, snapshots and 864 return sweeps passed");
+        foreach(int length in new[]{1,3,5,10,20})
+        {
+            var selection=new MatchSession();
+            selection.SelectOvers(length);
+            selection.Start(Mode.Quick,73);
+            Check(selection.Game.Limit==length*6 && selection.Game.Target==0);
+            selection.Start(Mode.Chase,73);
+            Check(selection.Game.Limit==length*6 && selection.Game.Target==length*12);
+            selection.Start(Mode.Challenge,73);
+            Check(selection.Game.Limit==18);
+        }
         var session = new MatchSession();
         session.Start(Mode.Chase);
         session.Back();
