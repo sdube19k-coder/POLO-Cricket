@@ -131,58 +131,117 @@ namespace Polo.Cricket
             if (Button(x+230,y+394,124,Match.FrameRate+" FPS")) Match.SetRate(Match.FrameRate==60?30:60);
         }
 
+        static readonly Color Blue=new Color(.055f,.27f,.84f), Aqua=new Color(.18f,.91f,.95f);
+        static readonly Color Night=new Color(.025f,.063f,.16f,.98f);
+
+        // Tactical inset uses exactly the same interpolation as the players on the pitch.
+        void FieldMap(QuickOver g)
+        {
+            float x=71,y=69;
+            Box(12,10,118,150,Night,18);
+            Box(x-49,y-49,98,98,new Color(.085f,.39f,.35f),49);
+            Box(x-29,y-29,58,58,new Color(.10f,.51f,.41f),29);
+            Box(x-4,y-16,8,32,new Color(.89f,.78f,.55f),2);
+            Box(x-3,y+12,6,6,Aqua,3);
+            for(int i=0;i<g.Field.Spots.Length;i++)
+            {
+                var p=g.Station(i);
+                float px=x+1.58f*(float)p.X,py=y-1.58f*((float)p.Z-9.38f);
+                bool guard=g.Field.Focus!="BALANCED" && (i==0 || i==1 || i==2) &&
+                    g.Field.Focus==(i==0?"STRAIGHT":i==1?"COVER":"LEG SIDE");
+                if(guard) Box(px-6,py-6,12,12,Gold,6);
+                Box(px-3,py-3,6,6,guard?Night:White,3);
+            }
+            Text(12,119,118,18,g.Field.Focus,12,Gold,true);
+            Text(12,136,118,17,g.Field.Tactic,10,White,true);
+        }
+        static string EventName(QuickOver g)
+        {
+            if(g.Frame<QuickOver.Contact)
+                return g.TapFrame.HasValue?"LOCKED":Mathf.Abs((float)(g.Frame-g.Ball.BounceFrame))<=6?"TAP NOW":"GET READY";
+            if(g.Caught) return g.Frame<g.Decision?"IN THE AIR":g.Edge?"CAUGHT BEHIND":"CAUGHT";
+            if(g.RunOut) return "RUN OUT";
+            if(g.Running && g.Frame<g.Decision)
+            {
+                if(g.Play.Dropped && !g.Dropped) return "IN THE AIR";
+                return g.SecondCall.HasValue?"RUNNING TWO":g.CanRun?"TAP FOR TWO":g.Dropped?"DROPPED!":"HOLDING ONE";
+            }
+            return g.Wicket?"BOWLED":g.LastRuns==0?"DOT BALL":g.LastRuns==6?"SIX!":g.LastRuns==4?"FOUR!":g.LastRuns==2?"TWO RUNS":"ONE RUN";
+        }
+
+        // Lower third. Team colours follow the two kits. Only completed balls
+        // affect over notation, rates and the ball-by-ball ribbon.
+        void Broadcast(QuickOver g)
+        {
+            float width=Mathf.Min(w-24,990), x=(w-width)/2, y=h-(Tall?143:99);
+            float main=y+(Tall?63:38);
+            string overs=$"{g.Balls/6}.{g.Balls%6}";
+            int left=g.Limit-g.Balls, need=Mathf.Max(0,g.Target-g.Runs);
+            string rate=g.Balls==0?"0.00":(6f*g.Runs/g.Balls).ToString("F2");
+            string equation=g.Target>0?(need==0?"TARGET REACHED":left==0?"CHASE OVER":$"NEED {need} OFF {left}"):$"CRR  {rate}";
+            string action=EventName(g);
+            var ball=g.Ball;
+            bool incoming=g.Frame<QuickOver.Contact;
+            string detail=incoming?$"{ball.Speed} km/h   /   {ball.LineName}   /   {ball.Length}":
+                g.RunOut?"1 run completed":g.Dropped?"Dropped catch":g.Running && g.Frame<g.Decision?
+                (g.Deep?"Deep field":"Close fielder"):g.Missed && !g.Caught?g.Feedback:ball.Name;
+            Box(x,y,width,main-y+51,Night,12);
+            Box(x+6,y+5,147,27,Gold,8);
+            Text(x+6,y+5,147,27,action,14,Night,true,true);
+            Text(x+163,y+2,Tall?width-166:250,33,detail,Tall?12:14,White);
+            float start=Tall?x+18:x+430,end=x+width-21,mid=Tall?y+47:y+19;
+            if(incoming)
+            {
+                float step=(end-start)/45;
+                float aim=start+step*((float)ball.BounceFrame-39);
+                float marker=start+step*Mathf.Clamp((float)(g.TapFrame??g.Frame)-39,0,45);
+                Box(start,mid-4,end-start,8,Glass,4);
+                Box(aim-6*step,mid-4,12*step,8,Coral,4);
+                Box(aim-1.65f*step,mid-7,3.3f*step,14,Gold,6);
+                Box(marker-6,mid-10,12,20,White,6);
+            }
+            else Text(start,mid-12,end-start,24,$"SEAMER   {g.BowlerWickets}-{g.Runs}    ({overs})     /     {ball.Speed} km/h",14,Aqua,true);
+            Box(x,main,width,51,new Color(.065f,.12f,.26f),9);
+            Box(x,main,114,51,Blue,9);
+            Text(x+12,main+2,102,27,"AZURE",19,White,false,true);
+            Text(x+13,main+27,99,19,"v  EMBER",12,new Color(1,.81f,.56f));
+            Box(x+112,main,113,51,White,0);
+            Text(x+112,main,113,51,$"{g.Runs}-{g.Wickets}",29,Night,true,true);
+            Text(x+229,main+2,76,26,overs,19,White,true);
+            Text(x+229,main+25,76,22,$"OF {g.Limit/6} OV",11,Soft,true);
+            float right=x+width;
+            if(!Tall)
+            {
+                float available=width-310-208;
+                Text(x+309,main+2,available,26,equation,17,Gold,true);
+                string sub=g.Target>0 && left>0 && need>0?$"CRR  {rate}     RRR  {need*6f/left:F2}":$"{left} BALLS LEFT";
+                Text(x+309,main+26,available,19,sub,12,Soft,true);
+            }
+            else
+            {
+                Text(right-90,main,90,51,"CRR "+rate,12,Gold,true);
+                Box(x,main+50,width,26,Night,7);
+                Text(x+11,main+50,165,26,g.Target>0?equation:$"{left} BALLS LEFT",13,Aqua);
+            }
+            float cy=Tall?main+63:main+25;
+            for(int i=0;i<6;i++)
+            {
+                string r=g.Over[i];
+                float cx=right-186+i*33;
+                Color bg=r==null?Glass:r.Contains("W")?Coral:r=="6"?Gold:r=="4"?Aqua:White;
+                float d=Tall?23:28;
+                Box(cx-d/2,cy-d/2,d,d,bg,d/2);
+                if(r!=null) Text(cx-17,cy-12,34,24,r,r.Length>1?10:14,Night,true);
+            }
+        }
+
         void Play(QuickOver game)
         {
-            Box(12,12,185,54,Ink,18);
-            Text(24,12,99,54,$"{game.Runs}/{game.Wickets}",25,White,false,true);
-            Text(109,12,84,54,$"{game.Balls} / {game.Limit}",15,Soft,true);
+            if(game.Frame<QuickOver.Contact) FieldMap(game);
             if (Button(w-79,12,67,"II")) Session.Back();
             if (Button(w-164,12,78,"Crowd")) Session.Inspect(true);
             if (game.LastDelivery!=null && !Tall && Button(w-256,12,85,"Replay")) Session.Inspect(false);
-            if (game.Target>0)
-            {
-                Box(12,70,116,30,Ink);
-                Text(12,70,116,30,"NEED  "+Mathf.Max(0,game.Target-game.Runs),14,Gold,true);
-            }
-            var ball = game.Ball;
-            float x=w/2-190,y=h-96;
-            Box(x,y,380,82,Ink,24);
-            if (game.Frame>=QuickOver.Contact)
-            {
-                if (game.Running || game.Caught)
-                {
-                    bool pending = game.Frame < game.Decision;
-                    string action = pending ? game.Caught?"IN THE AIR":game.SecondCall.HasValue?"RUNNING TWO":
-                        game.CanRun?"TAP FOR TWO":"HOLDING ONE":game.Feedback.ToUpperInvariant();
-                    string note = pending ? game.Caught?ball.Name:game.Deep?"Deep field":"Close fielder":
-                        game.Caught?"Wicket":game.LastRuns==1?"1 run":"2 runs";
-                    if(game.Play.Dropped && pending)
-                    {
-                        if(!game.Dropped) { action="IN THE AIR"; note=ball.Name; }
-                        else { action="DROPPED!"; note=game.SecondCall.HasValue?"Running two":game.CanRun?"Tap for two":"Single"; }
-                    }
-                    Text(x+19,y,235,82,action,21,Gold,false,true);
-                    Text(x+231,y,139,82,note,15,White,true);
-                    return;
-                }
-                string result = game.Wicket?"BOWLED":game.LastRuns==0?"DOT BALL":
-                    game.LastRuns>=4?game.Feedback:"+"+game.LastRuns;
-                Text(x+22,y,165,82,result,29,Gold,false,true);
-                Text(x+177,y,190,82,game.Wicket?ball.Name:game.Missed?game.Feedback:ball.Name,18,White,true);
-                return;
-            }
-            Text(x+20,y+5,245,32,$"{ball.Speed} km/h  /  {ball.LineName}  /  {ball.Length}",13,Soft);
-            float delta=(float)(game.Frame-ball.BounceFrame);
-            string hint = game.TapFrame.HasValue?"LOCKED":Mathf.Abs(delta)<=6?"TAP NOW":"GET READY";
-            Text(x+259,y+5,110,32,hint,15,Gold,true,true);
-            // Map the full flight to the track. The yellow band equals the six window.
-            const float step=340f/45;
-            float target=x+20+step*((float)ball.BounceFrame-39);
-            float marker=x+20+step*Mathf.Clamp((float)(game.TapFrame??game.Frame)-39,0,45);
-            Box(x+20,y+49,340,10,Glass,5);
-            Box(target-6*step,y+49,12*step,10,Coral,5);
-            Box(target-1.65f*step,y+45,3.3f*step,18,Gold,7);
-            Box(marker-7,y+43,14,22,White,7);
+            Broadcast(game);
         }
 
         void Summary(QuickOver game)

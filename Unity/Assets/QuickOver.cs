@@ -11,6 +11,21 @@ namespace Polo.Cricket
         readonly Delivery[] plan;
         public Delivery Ball { get; private set; }
         public bool Wicket => RunOut || Caught || (Missed && Ball.Shot == Stroke.Drive);
+        public FieldSetting Field { get; private set; } = new FieldSetting();
+        public FieldSetting PreviousField { get; private set; }
+        public double Shift
+        {
+            get
+            {
+                double t=Math.Max(0,Math.Min(1,(Frame-1)/36));
+                return PreviousField==null ? 1 : t*t*(3-2*t);
+            }
+        }
+        public FieldPlay.Point Station(int i) => Shift>=1 ? Field.Spots[i] :
+            FieldSetting.Blend(PreviousField.Spots[i],Field.Spots[i],Shift);
+
+        // Store results without parsing the printable scorecard during rendering.
+        public string[] Over { get; private set; } = new string[6];
         public FieldPlay Play { get; private set; }
         public bool Caught => Frame>=Contact && Play!=null && Play.Caught;
         public bool Edge => Caught && Play.Attempt==9;
@@ -71,6 +86,7 @@ namespace Polo.Cricket
         public int Balls { get; private set; }
         public int Runs { get; private set; }
         public int Wickets { get; private set; }
+        public int BowlerWickets { get; private set; }
         public int LastRuns { get; private set; }
         public string Feedback { get; private set; } = "";
         public bool Finished => InningsClosed && Frame >= End;
@@ -126,11 +142,14 @@ namespace Polo.Cricket
                 if (Frame>=stop && stop!=End)
                 {
                     if(stop==Contact && tap.HasValue && Math.Abs(Timing)<=8)
-                        Play=new FieldPlay(Ball,Timing);
+                        Play=new FieldPlay(Ball,Timing,Field.Spots);
                     if(stop==Decision) Resolve();
                 }
                 if (Frame >= End && !InningsClosed)
                 {
+                    if(Balls%6==0) Over=new string[6];
+                    PreviousField=Field;
+                    Field=new FieldSetting(Field,this);
                     Frame = 1;
                     Ball = plan[Balls];
                     tap = null;
@@ -154,10 +173,13 @@ namespace Polo.Cricket
             Runs += LastRuns;
             if (LastRuns == 6) Sixes++;
             if (Wicket) Wickets++;
+            if (Wicket && !RunOut) BowlerWickets++;
             if (Caught) Feedback = Edge ? "Caught behind" : "Caught";
             if (Running) Feedback = RunOut ? "Run out" : "Safe";
             if (Missed && !Wicket && !tap.HasValue) Feedback = "Left alone";
-            History = (Balls % 6 == 1 ? "" : History + "   ") + (RunOut ? "1+W" : Wicket ? "W" : LastRuns.ToString());
+            Over = Balls%6==1 ? new string[6] : (string[])Over.Clone();
+            Over[(Balls-1)%6]=RunOut?"1+W":Wicket?"W":LastRuns.ToString();
+            History = (Balls % 6 == 1 ? "" : History + "   ") + Over[(Balls-1)%6];
             LastDelivery = (QuickOver)MemberwiseClone();
             LastDelivery.LastDelivery = null;
         }

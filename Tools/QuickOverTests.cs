@@ -71,6 +71,7 @@ class QuickOverTests
                 Check(g.SecondCall.HasValue);
                 bool safe=g.Turn+28<=g.ReturnFrame;
                 Check(g.Runs==(safe?2:1) && g.Wickets==(safe?0:1));
+                Check(g.BowlerWickets==0);
             }
             var replay=g.Replay();
             replay.SeekReplay(149);
@@ -92,6 +93,44 @@ class QuickOverTests
             count++;
         }
         Console.WriteLine("{0} launch and replay checks passed",count);
+        // The same opening shot should produce a different ring when defending
+        // a small target. Previous delivery snapshots must keep their layout.
+        foreach(int target in new[]{0,12,24})
+        {
+            var innings=new QuickOver(1,target,true,73);
+            var original=innings.Field;
+            innings.Advance((innings.Ball.BounceFrame-1)/innings.Pace);
+            innings.Swing();
+            innings.Advance((154.01-innings.Frame)/innings.Pace);
+            Check(innings.Field.Focus=="COVER" && innings.Runs==6);
+            Check(innings.Field.Tactic==(target==0?"STANDARD":target==12?"STOP SINGLES":"DEEP FIELD"));
+            Check(innings.Station(1).Distance(original.Spots[1])<.001);
+            Check(innings.Replay().Field==original && innings.Over[0]=="6");
+            innings.Advance(38/innings.Pace);
+            Check(innings.Shift==1 && innings.Station(1).Distance(original.Spots[1])>.3);
+        }
+        var attack=new QuickOver();
+        attack.Advance(153.01/attack.Pace);
+        Check(attack.Field.Tactic=="ATTACK" && attack.Over[0]=="W");
+        for(int seed=0;seed<100;seed++)
+        {
+            var innings=new QuickOver(3,0,true,seed);
+            for(int n=0;n<18;n++)
+            {
+                if(n%6==0) Check(innings.Over[0]==null);
+                if(n>0 && n%6==0) Check(innings.Replay().Over[5]=="6");
+                for(int j=0;j<9;j++)
+                {
+                    var spot=innings.Field.Spots[j];
+                    Check(spot.Distance(new FieldPlay.Point(0,0,9.38))<=27.301);
+                    if(n>0) Check(spot.Distance(innings.PreviousField.Spots[j])<=3.401);
+                }
+                innings.Advance((innings.Ball.BounceFrame-innings.Frame)/innings.Pace);
+                innings.Swing();
+                innings.Advance((154.01-innings.Frame)/innings.Pace);
+            }
+        }
+        Console.WriteLine("Field rotation, pressure, replay and 1,800 layouts passed");
         var session = new MatchSession();
         session.Start(Mode.Chase);
         session.Back();

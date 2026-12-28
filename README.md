@@ -2,7 +2,7 @@
 
 A fast, offline batting game in Unity. Play a single over, chase 12 in six balls or set a personal best across three overs.
 
-![Batting view with keeper, fielders and timing meter](Review/Player/Batting.png)
+![Late-over field and broadcast score strip](Review/Player/DeepField.png)
 
 ## How to play
 
@@ -11,8 +11,16 @@ A fast, offline batting game in Unity. Play a single over, chase 12 in six balls
 3. **Beat the throw.** A late return to the crease loses a wicket. The completed first run still counts. An early mistimed shot can carry to a diving fielder. A late edge can go to the keeper. Watch for **Dropped!** when a fielder only gets fingertips to the ball. Cover can still pick it up and throw down the stumps.
 4. **Review the play.** Pause with the top-right button or Escape. Replay and Crowd freeze the live match clock. Choose 30 or 60 FPS on the home screen. Only challenge best scores are saved locally.
 
-| Running between wickets | Return to the keeper |
+## Reading the field and score
+
+The captain reviews completed shots before each delivery. Recent boundaries carry more weight than older singles. The inset shows the opening field, with a gold ring around the defender covering the strongest scoring direction. Watch the ring move in to stop singles, spread out to protect the boundary or attack after a wicket. Positions settle before release, so shots can find different gaps as the innings develops.
+
+The lower strip shows Azure batting against Ember, runs and wickets, overs, current run rate (CRR) and the last six balls of the current over. During a chase, it adds the runs needed, balls remaining and required rate (RRR). After contact it shows the seamer’s wickets, runs conceded, overs and pace. A run-out adds a team wicket only.
+
+| Opening field | Chase after a cover drive |
 | --- | --- |
+| ![Opening positions](Review/Player/Batting.png) | ![Protecting the single](Review/Player/Chase.png) |
+| **Running between wickets** | **Return to the keeper** |
 | ![Running two](Review/Player/Running.png) | ![Run-out](Review/Player/RunOut.png) |
 | **Diving catch** | **Caught behind** |
 | ![Fielder diving](Review/Player/Dive.png) | ![Keeper catch](Review/Player/Keeper.png) |
@@ -51,6 +59,7 @@ The first two checks need Visual Studio Build Tools. CheckRuntime uses installed
 | Delivery | Shuffled line, length, pace, bounce and shot selection |
 | QuickOver | Timing, score, wickets, target and replay snapshot |
 | MatchSession | Match modes, navigation, pause and replay clocks |
+| FieldSetting | Weighted shot history, match pressure and opening positions for each delivery |
 | FieldPlay | Ball flight, bounce, interception, drops, recovery and boundary decisions |
 | DriveFlight | Missed deliveries and reference trajectories |
 | QuickMatch | Rig playback, input, camera and local settings |
@@ -61,7 +70,7 @@ The first two checks need Visual Studio Build Tools. CheckRuntime uses installed
 
 The Blender clips are motion references. Art/variants.py bakes the cover and pull clips on the same skeleton. Unity verifies the blade position for each shot at frame 84. The shot sets the launch direction and velocity. FieldPlay integrates gravity, bounce and turf friction at 100 Hz and checks each player’s reaction delay, acceleration, sprint speed and reach against the ball. A marginal touch can deflect the ball. Cover then reacts from its position at the touch. Crossing the rope before the first bounce scores six. A grounded boundary scores four. The same simulation drives the live view and replay.
 
-The starting field is fixed. The game uses reach checks and procedural animation for catches. Return throws use a compressed clock to keep overs short.
+The keeper stays behind the stumps while the nine outfielders adjust automatically. Each replay retains its own field. The game uses reach checks and procedural animation for catches. Return throws use a compressed clock to keep overs short.
 
 ## Refresh the gallery
 

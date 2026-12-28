@@ -91,3 +91,11 @@ FieldPlay runs a fixed 10 ms simulation on bat contact. It evaluates the nine ou
 The second scripted over now exercises a two, a dropped chance recovered for one, a diving catch, a keeper catch, a run-out on the second run and a six. TestMatch covers deflection continuity and compares an identical launch with and without a reachable player. TestPlayer captures the drop and subsequent recovery. Menu and match controls use yellow, mint, pink and cyan with darker labels and pressed states.
 
 Both Windows matches passed. The simulation suite passed 300 perfect overs at three render rates, 3,864 launch and replay checks, and a position test that moves a fielder away from the same incoming ball.
+
+## Adaptive field and broadcast strip
+
+FieldSetting chooses a new layout at the end of a completed play, before the next ball is revealed. Recent run-producing shots increase protection straight, through cover or on the leg side. Wickets reduce that history. Low required rates draw the field in, late overs and high required rates favour the boundary, and wickets can bring catchers forward. The keeper stays in place. A shift is limited to 3.4 metres per delivery, inside a 27.3 metre radius. The formation, tactical inset and interception simulation share the same positions. Animated shifts finish by frame 37 without extending the delivery clock.
+
+Azure and Ember identify the existing blue and orange kits. The lower third includes completed overs in cricket notation, current and required rates, the chase equation, a six-ball ribbon and the seamer’s figures. Run-outs count against the team only. TestPlayer captures the opening, late-over and chase fields. TestMatch exercises 1,800 layouts, including movement bounds, pressure decisions, replay consistency and over resets.
+
+Both Windows matches and the chase capture passed. The run-out frame shows three wickets lost and two credited to the seamer. All 13 README image links were checked.

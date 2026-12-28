@@ -32,6 +32,7 @@ namespace Polo.Cricket
                 var over = session.Game;
                 if (over.CanSwing && over.Frame >= over.Ball.BounceFrame-.75 && (over.Ball.Shot!=Stroke.Drive || over.Wickets>0)) over.Swing();
                 if (i == 36) yield return Save("Batting");
+                if (over.Balls==4 && over.Frame>=45 && over.Frame<47) yield return Save("DeepField");
                 if (over.LastRuns==6 && seen.Add(over.Ball.Shot))
                 {
                     yield return Save(over.Ball.Shot.ToString());
@@ -75,6 +76,19 @@ namespace Polo.Cricket
             yield return Save("FieldResult");
             Debug.Log($"Field test {session.Game.Runs}/{session.Game.Wickets} {session.Game.History}");
             passed &= captured.Count==8 && session.Game.Finished && session.Game.Runs==10 && session.Game.Wickets==3;
+            session.Start(Mode.Chase,73);
+            for(int i=0;i<260;i++)
+            {
+                var g=session.Game;
+                if(g.Balls==1 && g.Frame>=47 && g.Frame<70)
+                {
+                    passed &= g.Field.Tactic=="STOP SINGLES" && g.Runs==6;
+                    yield return Save("Chase");
+                    break;
+                }
+                if(g.CanSwing && g.Frame>=g.Ball.BounceFrame-.75) g.Swing();
+                yield return null;
+            }
             Debug.Log("POLO player check " + (passed ? "passed" : "failed"));
             Application.Quit(passed ? 0 : 1);
         }

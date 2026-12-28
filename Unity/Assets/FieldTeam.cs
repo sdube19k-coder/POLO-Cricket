@@ -18,6 +18,7 @@ namespace Polo.Cricket
         Mesh mesh;
         Material material;
         bool building, hadRunners, readyPose;
+        FieldSetting cachedField;
 
 
         public void Init(Vector3 ground,Vector3 forward)
@@ -188,7 +189,8 @@ namespace Polo.Cricket
         {
             float t=(float)game.Frame-84;
             // The ready stance is constant during the run-up. Keep its uploaded mesh.
-            if(t<0 && readyPose) return world;
+            if(t<0 && readyPose && game.Shift>=1 && cachedField==game.Field) return world;
+            cachedField=game.Shift>=1?game.Field:null;
             readyPose=t<0;
             bool running=game.Running, caught=game.Caught;
             Vector3 ball=transform.InverseTransformPoint(world);
@@ -221,10 +223,18 @@ namespace Polo.Cricket
             building=mesh.vertexCount==0 || hadRunners!=running;
             hadRunners=running;
             if(building) { mesh.Clear(); colors.Clear(); indices.Clear(); }
-            for(int i=0;i<FieldPlay.Positions.Length;i++)
+            for(int i=0;i<game.Field.Spots.Length;i++)
             {
-                Vector3 p=Local(FieldPlay.Positions[i]), face=-p, hands=ball;
+                Vector3 p=Local(game.Station(i)), face=-p, hands=ball;
                 float phase=0, speed=0, close=0, land=0, crouch=i==9?.92f:.24f, dive=0, reach=0;
+                if(game.Shift<1)
+                {
+                    Vector3 movement=Local(game.Field.Spots[i])-Local(game.PreviousField.Spots[i]);
+                    float u=(float)game.Shift;
+                    speed=Mathf.Min(1,movement.magnitude)*Mathf.Sin(u*Mathf.PI);
+                    phase=movement.magnitude*u*3;
+                    face=Vector3.Slerp(face.normalized,movement.normalized,speed);
+                }
                 bool attempt=play!=null && i==play.Attempt;
                 if(attempt || (running && i==active))
                 {
@@ -232,7 +242,7 @@ namespace Polo.Cricket
                     float at=attempt?(float)play.AttemptFrame:pickup;
                     Vector3 station=p;
                     bool redirect=play.Dropped && !attempt;
-                    if(redirect) p=Local(play.CoverStart(FieldPlay.Positions[i],i));
+                    if(redirect) p=Local(play.CoverStart(game.Field.Spots[i],i));
                     Vector3 direction=(Ground(intercept)-p).normalized;
                     if(direction.sqrMagnitude<.001f) direction=F;
                     float dt=t-at;
