@@ -33,10 +33,31 @@ class QuickOverTests
             game.Advance((frame - 1) / 78.0);
             game.Swing();
             game.Advance((84.01 - frame) / 78.0);
+            if(game.Running || game.Caught) game.Advance(game.Running?1.75:1);
             int gap = Math.Abs(frame - 73);
-            Check(game.Runs == (gap <= 1 ? 6 : gap <= 3 ? 4 : gap <= 4 ? 2 : gap <= 6 ? 1 : 0));
+            Check(game.Runs == (gap <= 1 ? 6 : gap <= 3 ? 4 : gap <= 6 ? 1 : 0));
             Check(game.Balls == 1 && game.Wickets == (gap > 6 ? 1 : 0));
-            if (!game.Missed) Check(Math.Abs(game.BatFrame - 84) < .02);
+            if (!game.Missed && !game.Running) Check(Math.Abs(game.BatFrame - 84) < .02);
+        }
+        foreach(int fps in new[]{30,60,120})
+        foreach(int offset in new[]{-7,7,4,5})
+        foreach(int call in new[]{95,118})
+        {
+            var g=new QuickOver();
+            g.Advance((72+offset)/78.0);
+            g.Swing();
+            while(g.Balls==0 && g.Frame<150)
+            {
+                g.Advance(1.0/fps);
+                if(g.CanRun && g.Frame>=call) g.Swing();
+            }
+            bool catchBall=Math.Abs(offset)==7;
+            bool safe=offset==4 && call==95;
+            Check(g.Caught==catchBall && g.Edge==(offset==7));
+            Check(g.Runs==(safe?2:catchBall?0:1) && g.Wickets==(safe?0:1));
+            var replay=g.Replay();
+            replay.SeekReplay(145);
+            Check(replay.RunOut==g.RunOut && replay.SecondCall==g.SecondCall);
         }
         var session = new MatchSession();
         session.Start(Mode.Chase);

@@ -51,6 +51,23 @@ namespace Polo.Cricket
             yield return Save("Result");
             bool passed = session.Screen == ScreenState.Result && seen.Count==3 && session.Game.Sixes==5 && session.Game.Runs == 30 &&
                 session.Game.Wickets == 1 && session.Game.Balls == 6;
+            // Exercise the return throw, both kinds of catch, and a safe single.
+            session.Start(Mode.Quick,73);
+            double[] offsets = {3.75,5.25,-7,7,5.25,0};
+            var captured = new System.Collections.Generic.HashSet<string>();
+            for(int i=0;i<1400 && session.Screen!=ScreenState.Result;i++)
+            {
+                var g=session.Game;
+                if(g.CanSwing && g.Frame>=g.Ball.BounceFrame+offsets[g.Balls]-g.Pace/120) g.Swing();
+                if(g.CanRun && g.Frame>=93 && g.Balls<2) g.Swing();
+                string name=g.RunOut?"RunOut":g.Running && g.Frame>101 && g.Frame<109?"Running":
+                    g.Caught && g.Frame>=119?(g.Edge?"Keeper":"Dive"):null;
+                if(name!=null && captured.Add(name)) yield return Save(name);
+                yield return null;
+            }
+            yield return Save("FieldResult");
+            Debug.Log($"Field test {session.Game.Runs}/{session.Game.Wickets} {session.Game.History}");
+            passed &= captured.Count==4 && session.Game.Finished && session.Game.Runs==10 && session.Game.Wickets==3;
             Debug.Log("POLO player check " + (passed ? "passed" : "failed"));
             Application.Quit(passed ? 0 : 1);
         }

@@ -142,6 +142,17 @@ namespace Polo.Cricket
             Box(x,y,380,82,Ink,24);
             if (game.Frame>=QuickOver.Contact)
             {
+                if (game.Running || game.Caught)
+                {
+                    bool pending = game.Frame < (game.Caught?119:game.ReturnFrame);
+                    string action = pending ? game.Caught?"IN THE AIR":game.SecondCall.HasValue?"RUNNING TWO":
+                        game.CanRun?"TAP FOR TWO":"HOLDING ONE":game.Feedback.ToUpperInvariant();
+                    string note = pending ? game.Caught?ball.Name:game.Deep?"Deep field":"Close fielder":
+                        game.Caught?"Wicket":game.LastRuns==1?"1 run":"2 runs";
+                    Text(x+19,y,235,82,action,21,Gold,false,true);
+                    Text(x+231,y,139,82,note,15,White,true);
+                    return;
+                }
                 string result = game.Wicket?"BOWLED":game.LastRuns==0?"DOT BALL":
                     game.LastRuns>=4?game.Feedback:"+"+game.LastRuns;
                 Text(x+22,y,165,82,result,29,Gold,false,true);

@@ -1,14 +1,29 @@
-# POLO CRICKET · offline batting prototype
+# POLO Cricket
 
-[Master brief](AGENTS.md) · [Development status](STATUS.md) · [Blender speed preview](Review/QuickDrive.mp4) · [Side and front views](Review/Drive.gif)
+A fast, offline batting game in Unity. Play a single over, chase 12 in six balls or set a personal best across three overs.
 
-## Play and review
+![Batting view with keeper, fielders and timing meter](Review/Player/Batting.png)
 
-Run [PoloCricket.exe](Unity/Builds/Windows/PoloCricket.exe) from its build folder. To move the game, extract the entire [Windows archive](Unity/Builds/PoloCricket-Windows.zip) and keep the data folder and libraries beside the executable. Builds are local artifacts excluded from Git.
+## How to play
 
-To work in the editor, open the Unity folder with Unity 6000.3.31f1 after license activation. Run **POLO → Build match and review** and press Play in QuickOver. Select Quick match, Chase 12 or the three-over high-score challenge. Tap the play area, click, or press Space near the bounce. The first tap after release locks in the shot. Aim for the gold band to hit six. Wider timing errors score four, two or one. Missing a straight ball costs a wicket. Leaving a body ball or outside delivery scores a dot. Each over shuffles two straight drives, two cover drives and two pulls. The batter selects the stroke automatically, so only tap timing is required. Only challenge scores are saved locally.
+1. **Watch the bounce.** The meter shows the pace, line and length. Tap, click or press Space when the white marker reaches gold for six. The batter selects a straight drive, cover drive or pull.
+2. **Read the field.** A less precise shot can go for four or stay in play. The first run starts automatically. When **Tap for two** appears, tap again to turn back. A deep fielder gives you more time. Against a close fielder, keep the single.
+3. **Beat the throw.** A late return to the crease loses a wicket. The completed first run still counts. An early mistimed shot can carry to a diving fielder. A late edge can go to the keeper.
+4. **Review the play.** Pause with the top-right button or Escape. Replay and Crowd freeze the live match clock. Choose 30 or 60 FPS on the home screen. Only challenge best scores are saved locally.
 
-Back pauses the match. Crowd and Replay stop the game clock and return to the same state. Back also works with Escape on desktop and system Back on Android using the legacy input manager. Select 30 or 60 FPS on the home screen.
+| Running between wickets | Return to the keeper |
+| --- | --- |
+| ![Running two](Review/Player/Running.png) | ![Run-out](Review/Player/RunOut.png) |
+| **Diving catch** | **Caught behind** |
+| ![Fielder diving](Review/Player/Dive.png) | ![Keeper catch](Review/Player/Keeper.png) |
+| **Home** | **Scorecard** |
+| ![Home menu](Review/Player/Home.png) | ![Fielding test scorecard](Review/Player/FieldResult.png) |
+
+## Open the project
+
+Open the **Unity** directory with Unity 6000.3.31f1 LTS. Choose **POLO → Build match and review**, open the generated QuickOver scene and press Play. Art sources, FBX models, scenes and screenshots are tracked. Build outputs stay local under `Unity/Builds`. Extract the complete Windows ZIP before launching `Windows/PoloCricket.exe` from the build folder or the executable at the root of the extracted archive.
+
+[Project brief](AGENTS.md) · [Development notes](STATUS.md) · [Blender preview](Review/QuickDrive.mp4)
 
 ## Build and test on Windows
 
@@ -35,10 +50,15 @@ The first two checks need Visual Studio Build Tools. CheckRuntime uses installed
 | DriveFlight | Time-based trajectory after impact, bounce and roll |
 | QuickMatch | Rig playback, input, camera and local settings |
 | MatchHud | Safe-area layout and match controls |
+| FieldTeam | Shared mesh for the fielders, wicketkeeper and runners, plus pickups and returns |
 | StandCrowd | Batched cheering supporters with shader-driven arm movement |
 | Editor | Scene generation, URP configuration, FBX checks and development APK build |
 
-The Blender clips are motion references. Art/variants.py bakes the cover and pull clips on the same skeleton. Unity verifies the blade position for each shot at frame 84. The score comes from timing. Dynamic collision detection, fielding and full stadium production remain future work. Refine the characters separately and preserve the clip markers and bone bindings.
+The Blender clips are motion references. Art/variants.py bakes the cover and pull clips on the same skeleton. Unity verifies the blade position for each shot at frame 84. The score comes from timing. Catches and pickups follow authored paths selected by the shot and timing. Run-outs compare the return frame against the runner’s arrival. Fielders use simplified procedural models. Free-form collision detection and manual field placement remain future work. Refine the characters separately and preserve the clip markers and bone bindings.
+
+## Refresh the gallery
+
+After changing the game, rebuild Windows and run `./Tools/TestPlayer.ps1 -Visible`. Two scripted matches refresh the PNGs in [Review/Player](Review/Player). The check fails on missing, stale or blank captures. Inspect the frames, update the controls and feature notes above, and commit the new images alongside the code. GitHub renders the tracked images directly.
 
 ## Reproduce the Blender study
 
@@ -74,7 +94,7 @@ Check that the characters are upright, both skeletons animate together, the ball
 
 ## Animation review criteria
 
-The delivery leaves the hand at frame 39, bounces at 73 and reaches the blade at 84. Coordinates are metres with Blender Z up. The normal exit speed uses bat velocity, incoming speed and a simplified restitution model. Vertical and lateral launch components are tuned for this one shot. Ground motion uses gravity, diminishing bounces and rolling resistance. Impact timing remains authored and baked into the FBX. Test at fractional frames for hand drift and mesh intersections in Unity. The loop resets the outgoing ball to the bowler.
+In the original Blender study, the delivery leaves the hand at frame 39, bounces at 73 and reaches the blade at 84. Coordinates are metres with Blender Z up. The normal exit speed uses bat velocity, incoming speed and a simplified restitution model. Vertical and lateral launch components are tuned for this one shot. Ground motion uses gravity, diminishing bounces and rolling resistance. Impact timing remains authored and baked into the FBX. Test at fractional frames for hand drift and mesh intersections in Unity. The loop resets the outgoing ball to the bowler.
 
 The independent rigid bone sections and mitts are for blocking. Refine shoulder and wrist articulation, finger grip, torso deformation, gaze, bowler gather and follow-through. Check silhouette and balance with an animator or cricket coach before treating this as final. Animation Rigging and Cinemachine are listed for subsequent integration. Current playback uses baked poses and direct cameras. No further shots before approval.
 

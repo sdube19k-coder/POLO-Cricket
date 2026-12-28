@@ -20,6 +20,7 @@ namespace Polo.Cricket
             Animator.StringToHash("Base Layer.Cover"), Animator.StringToHash("Base Layer.Pull") };
         MatchHud hud;
         StandCrowd crowd;
+        FieldTeam team;
         ScreenState previous;
         float crowdBlend;
 
@@ -48,6 +49,8 @@ namespace Polo.Cricket
             side = Vector3.Cross(Vector3.up, forward);
             bakedBall.enabled = false;
             crowd = gameObject.AddComponent<StandCrowd>();
+            team = new GameObject("Fielders and runners").AddComponent<FieldTeam>();
+            team.Init(contact-Vector3.up*.26f,forward);
             crowd.Build(contact + forward * 9.38f, forward, side);
             Present();
         }
@@ -90,7 +93,11 @@ namespace Polo.Cricket
         {
             QuickOver delivery = Session.View;
             Sample(field, delivery.Frame);
-            Sample(batter, delivery.BatFrame, delivery.Ball.Shot);
+            if (!delivery.Running)
+            {
+                if (!batter.gameObject.activeSelf) batter.gameObject.SetActive(true);
+                Sample(batter, delivery.BatFrame, delivery.Ball.Shot);
+            }
             float after = (float)(delivery.Frame - QuickOver.Contact);
             Vector3 ball = BallPosition;
             var path = delivery.Ball;
@@ -105,6 +112,8 @@ namespace Polo.Cricket
                 path.Incoming(delivery.Frame,out double x,out double z,out double y);
                 ball = contact + forward*(float)z + side*(float)x + Vector3.up*(float)y;
             }
+            ball = team.Pose(delivery,ball);
+            if (delivery.Running && batter.gameObject.activeSelf) batter.gameObject.SetActive(false);
             liveBall.position = ball;
             // Compensate for perspective on a phone without changing the contact radius.
             float far = Mathf.InverseLerp(1, 14, Vector3.Distance(contact,ball));
@@ -141,7 +150,20 @@ namespace Polo.Cricket
             // Settle back behind the striker before the next delivery begins.
             float follow = Mathf.SmoothStep(0, 1, after / 17) *
                 (1 - Mathf.SmoothStep(0, 1, (after - 47) / 23));
-            if (!Session.View.Missed)
+            if (Session.View.Running)
+            {
+                float wide = Mathf.SmoothStep(0,1,after/12)*(1-Mathf.SmoothStep(0,1,(after-60)/10));
+                Vector3 centre = contact + forward*9 + side*Vector3.Dot(ball-contact,side)*.22f;
+                eye = Vector3.Lerp(eye,centre + side*15 + Vector3.up*12 - forward*10,wide);
+                target = Vector3.Lerp(target,centre,wide);
+            }
+            else if (Session.View.Caught)
+            {
+                float cut = Mathf.SmoothStep(0,1,after/22)*(1-Mathf.SmoothStep(0,1,(after-52)/18));
+                target=Vector3.Lerp(target,ball,cut);
+                eye=Vector3.Lerp(eye,ball + side*3.5f + Vector3.up*1.6f - forward*3,cut);
+            }
+            else if (!Session.View.Missed)
             {
                 eye += (ball - contact) * (.32f * follow) + Vector3.up * follow;
                 target = Vector3.Lerp(target, ball, follow);

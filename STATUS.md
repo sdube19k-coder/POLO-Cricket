@@ -65,3 +65,9 @@ The refreshed Windows archive contains 169 entries. The rebuilt Android developm
 The six-ball smoke test uses seed 73 and leaves one straight delivery. The Windows player finished at 30/1 with all three strokes and five sixes. Review/Player contains captures for each stroke, the lofted flight, menu and scorecard. Tools/TestMatch.ps1 exercises the timing model at simulated 30, 60 and 120 Hz. These simulations do not measure rendering performance.
 
 Tap once at the bounce. The white marker locks at the first valid input. Gold spans 1.65 source frames either side of the bounce and coral extends to six frames. A short body ball selects the pull, outside off selects the cover drive and middle selects the straight drive. Runs are timing-based. The flight model visualizes the result and the game has no fielding or catches.
+
+## Fielding and running
+
+Nine outfielders plus the wicketkeeper join the existing bowler. A shared procedural mesh animates the chase, dive, keeper, non-striker and sprinting batters. The first run is automatic, the second is optional, and a run-out preserves the first run. The source clock slows briefly for fielding plays. Timing selects the play, with fixed pickup and throw windows. No free-form catches, player-controlled fielding or individual batter identities yet.
+
+TestPlayer now captures two seeded overs. The boundary test expects 30/1. The fielding test expects 10/3 from two runs, one plus a run-out, two catches, a single and a six. TestMatch also checks late calls and replay state at three simulated rates. Real-device performance remains unmeasured.

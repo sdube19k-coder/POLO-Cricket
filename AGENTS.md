@@ -63,3 +63,6 @@ Source conversations
 3. लिखें: “इस Master Project Brief को context मानकर development शुरू करें। सबसे पहले local environment का audit करें।”
 4. अगर Codex में काम करना है, तो इसी brief को AGENTS.md नाम की text file के रूप में अपने POLO-Cricket folder में रखें और Codex में वह folder खोलें।
 दोनों पुराने chats भी अभी इसी project से जुड़ी दिख रही हैं: Discussion (https://chatgpt.com/c/6b30ee67-0624-83e8-8da6-a4ea650c1d0d) और Development (https://chatgpt.com/c/6b30f218-c6d8-83ee-a4af-7097ff1013df)। उन्हें delete करने की जरूरत नहीं है।
+## Repository maintenance
+
+For each game change, update README.md and STATUS.md to describe the current controls, features and known limits. Rebuild and run Tools/TestPlayer.ps1 -Visible, inspect the refreshed Review/Player screenshots and keep the README gallery current. Include the relevant screenshots and documentation with the code in the same commit. Keep the private GitHub origin up to date as requested. Do not commit builds, caches or credentials.

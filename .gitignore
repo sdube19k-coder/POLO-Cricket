@@ -12,3 +12,4 @@ Review/frames/
 .ruff_cache/
 Review/check.jpg
 Unity/Builds/
+Unity/.utmp/

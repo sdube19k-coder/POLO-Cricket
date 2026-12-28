@@ -51,7 +51,7 @@ namespace Polo.Cricket
             if (Screen == ScreenState.Crowd) CrowdTime += seconds;
             if (Screen == ScreenState.Replay)
             {
-                replay.SeekReplay(replay.Frame + seconds * 39);
+                replay.SeekReplay(replay.Frame + seconds * replay.ClockRate * .5);
                 if (replay.Frame >= QuickOver.End) Back();
             }
             else if (Screen == ScreenState.Playing)
