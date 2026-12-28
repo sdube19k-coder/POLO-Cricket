@@ -115,3 +115,5 @@ Mobile autorotation permits either landscape grip. The menu remembers 1, 3, 5, 1
 Each run-up gets a tracking shot until source frame 28. The batting view settles before release at frame 39. The opening run-up of each over and the last 20 frames of boundary celebrations have slower presentation clocks. The active swing and running windows are unchanged. The crowd camera pans along the supporters.
 
 All five match lengths, both Windows scripted games and the Android package checks passed. The connected Samsung reported landscape at 2340 x 1080. The gallery uses game-only Windows captures of the run-up and boundary crowd. All 19 README gallery links were checked.
+
+Device follow-up: Unity on Android rejected MaterialPropertyBlock allocation in the StandCrowd component constructor. Moved it to Build, after AddComponent. Rebuilt and installed the APK, then checked the landscape menu and bowler camera on the connected Samsung. No Unity errors appeared in the new process during the check.

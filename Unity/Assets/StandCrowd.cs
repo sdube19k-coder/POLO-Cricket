@@ -24,10 +24,12 @@ namespace Polo.Cricket
             new Color32(224,151,99,255), new Color32(206,128,77,255) };
         static readonly Vector3 Up = Vector3.up, Front = Vector3.left, Across = Vector3.forward;
         float baseY;
-        readonly MaterialPropertyBlock motion = new MaterialPropertyBlock();
+        MaterialPropertyBlock motion;
 
         public void Build(Vector3 centre, Vector3 forward, Vector3 side)
         {
+            // Unity requires native rendering resources to be created after AddComponent.
+            motion = new MaterialPropertyBlock();
             centre -= side * .44f + Up * .26f;
             baseY = centre.y;
             Focus = centre + side * 33 + Up * 3.15f;
