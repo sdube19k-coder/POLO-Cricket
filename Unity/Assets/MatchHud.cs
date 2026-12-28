@@ -58,19 +58,26 @@ namespace Polo.Cricket
         {
             var rect = new Rect(x,y,width,52);
             bool hover = rect.Contains(Event.current.mousePosition);
-            Box(x,y+4,width,52,new Color(0,0,.05f,.34f),18);
-            Box(x,y,width,52,primary?White:Glass,18,primary?sunset:null);
-            Box(x,y,width,52,new Color(1,1,1,hover?.15f:.035f),18);
-            if (detail==null) Text(x,y,width,52,title,16,White,true);
+            Color fill=primary?new Color(1,.80f,.12f):
+                title=="Challenge" || title=="Replay" || title=="Restart"?new Color(1,.44f,.68f):
+                title=="Crowd" || title=="Chase 12" || title=="Home"?new Color(.14f,.94f,.69f):
+                title=="II"?new Color(1,.74f,.17f):new Color(.19f,.82f,1);
+            Color label=new Color(.055f,.058f,.18f);
+            Box(x,y+5,width,52,new Color(fill.r*.65f,fill.g*.48f,fill.b*.72f),18);
+            if(hover && Input.GetMouseButton(0)) y+=3;
+            Box(x,y,width,52,fill,18);
+            Box(x+3,y+2,width-6,25,new Color(1,1,1,hover?.32f:.15f),14);
+            if (detail==null) Text(x,y,width,52,title,16,label,true);
             else
             {
-                Text(x+20,y,width-40,52,title,19,White,false,true);
-                Text(x+width-145,y,103,52,detail,13,primary?White:Soft,true);
+                Text(x+20,y,width-40,52,title,19,label,false,true);
+                Box(x+width-136,y+12,91,28,new Color(1,1,1,.42f),14);
+                Text(x+width-136,y,91,52,detail,13,label,true);
                 var matrix = GUI.matrix;
                 var tip = new Vector2(x+width-21,y+26);
                 GUIUtility.RotateAroundPivot(45,tip);
-                Box(tip.x-10,tip.y,12,3,White,1);
-                Box(tip.x-1,tip.y,3,12,White,1);
+                Box(tip.x-10,tip.y,12,3,label,1);
+                Box(tip.x-1,tip.y,3,12,label,1);
                 GUI.matrix = matrix;
             }
             return GUI.Button(rect,GUIContent.none,GUIStyle.none);
@@ -144,11 +151,16 @@ namespace Polo.Cricket
             {
                 if (game.Running || game.Caught)
                 {
-                    bool pending = game.Frame < (game.Caught?119:game.ReturnFrame);
+                    bool pending = game.Frame < game.Decision;
                     string action = pending ? game.Caught?"IN THE AIR":game.SecondCall.HasValue?"RUNNING TWO":
                         game.CanRun?"TAP FOR TWO":"HOLDING ONE":game.Feedback.ToUpperInvariant();
                     string note = pending ? game.Caught?ball.Name:game.Deep?"Deep field":"Close fielder":
                         game.Caught?"Wicket":game.LastRuns==1?"1 run":"2 runs";
+                    if(game.Play.Dropped && pending)
+                    {
+                        if(!game.Dropped) { action="IN THE AIR"; note=ball.Name; }
+                        else { action="DROPPED!"; note=game.SecondCall.HasValue?"Running two":game.CanRun?"Tap for two":"Single"; }
+                    }
                     Text(x+19,y,235,82,action,21,Gold,false,true);
                     Text(x+231,y,139,82,note,15,White,true);
                     return;

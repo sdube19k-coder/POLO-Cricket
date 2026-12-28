@@ -83,3 +83,11 @@ FieldTeam solves knees and elbows using two-link geometry. Distance drives the l
 The Windows test also records frames before contact and after landing. The README displays those beside the match screenshots.
 
 The updated Windows build passed both scripted matches and the 300-over timing suite. The gallery includes the flight, contact and landing frames. Mobile frame pacing still needs hardware measurements.
+
+## Ball-driven fielding and brighter match controls
+
+FieldPlay runs a fixed 10 ms simulation on bat contact. It evaluates the nine outfielders and keeper against the moving ball, with a short window to secure the catch. Drops continue from the contact point with reduced velocity. Covering players must react again after a deflection. FieldTeam and replay sample that same path. Starting stations remain fixed. Catch tests are reach-based, and throw duration is compressed for arcade play.
+
+The second scripted over now exercises a two, a dropped chance recovered for one, a diving catch, a keeper catch, a run-out on the second run and a six. TestMatch covers deflection continuity and compares an identical launch with and without a reachable player. TestPlayer captures the drop and subsequent recovery. Menu and match controls use yellow, mint, pink and cyan with darker labels and pressed states.
+
+Both Windows matches passed. The simulation suite passed 300 perfect overs at three render rates, 3,864 launch and replay checks, and a position test that moves a fielder away from the same incoming ball.

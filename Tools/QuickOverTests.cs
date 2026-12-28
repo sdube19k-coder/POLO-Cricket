@@ -33,14 +33,27 @@ class QuickOverTests
             game.Advance((frame - 1) / 78.0);
             game.Swing();
             game.Advance((84.01 - frame) / 78.0);
-            if(game.Running || game.Caught) game.Advance(game.Running?1.75:1);
-            int gap = Math.Abs(frame - 73);
-            Check(game.Runs == (gap <= 1 ? 6 : gap <= 3 ? 4 : gap <= 6 ? 1 : 0));
-            Check(game.Balls == 1 && game.Wickets == (gap > 6 ? 1 : 0));
-            if (!game.Missed && !game.Running) Check(Math.Abs(game.BatFrame - 84) < .02);
+            if(game.Play!=null && !game.Caught && !game.Running)
+                Check(Math.Abs(game.BatFrame-84)<.02);
+            while(game.Balls==0) game.Advance(1.0/120);
+            Check(game.Balls==1 && game.Runs==game.LastRuns);
+            Check(game.Wickets==(game.Wicket?1:0));
         }
+
+        // Move the same fielder relative to the same flight. A late fingertip
+        // deflection must continue from the touch rather than reset to the bat.
+        var pitch=new Delivery(Stroke.Drive,71,73);
+        var shifted=(FieldPlay.Point[])FieldPlay.Positions.Clone();
+        shifted[0]=new FieldPlay.Point(-18,0,12);
+        var clean=new FieldPlay(pitch,-7.25);
+        var untouched=new FieldPlay(pitch,-7.25,shifted);
+        var drop=new FieldPlay(pitch,-7.5);
+        Check(clean.Caught && clean.Dive && !untouched.Caught);
+        Check(drop.Dropped && drop.Collector>=0 && drop.Collector!=drop.Attempt);
+        Check(drop.Sample(drop.AttemptFrame).Distance(drop.ContactPoint)<.001);
+        Check(drop.Sample(drop.AttemptFrame+3).Distance(drop.ContactPoint)>.01);
         foreach(int fps in new[]{30,60,120})
-        foreach(int offset in new[]{-7,7,4,5})
+        foreach(double offset in new[]{-7.25,6.6,-7.5,4,5})
         foreach(int call in new[]{95,118})
         {
             var g=new QuickOver();
@@ -51,14 +64,34 @@ class QuickOverTests
                 g.Advance(1.0/fps);
                 if(g.CanRun && g.Frame>=call) g.Swing();
             }
-            bool catchBall=Math.Abs(offset)==7;
-            bool safe=offset==4 && call==95;
-            Check(g.Caught==catchBall && g.Edge==(offset==7));
-            Check(g.Runs==(safe?2:catchBall?0:1) && g.Wickets==(safe?0:1));
+            Check(g.Balls==1);
+            if(g.Caught) Check(g.Wickets==1 && g.Runs==0);
+            if(g.Running)
+            {
+                Check(g.SecondCall.HasValue);
+                bool safe=g.Turn+28<=g.ReturnFrame;
+                Check(g.Runs==(safe?2:1) && g.Wickets==(safe?0:1));
+            }
             var replay=g.Replay();
-            replay.SeekReplay(145);
-            Check(replay.RunOut==g.RunOut && replay.SecondCall==g.SecondCall);
+            replay.SeekReplay(149);
+            Check(replay.RunOut==g.RunOut && replay.SecondCall==g.SecondCall && replay.Play==g.Play);
         }
+        Console.WriteLine("Interception, deflection, recovery and run-out decisions passed");
+        // Sweep shot directions and launch speeds. Every ball must have a
+        // reachable outcome, and the replay must end on the same contact point.
+        int count=0;
+        foreach(var ball in Delivery.Plan(24,true,127))
+        for(int k=-80;k<=80;k++)
+        {
+            var play=new FieldPlay(ball,k/10.0);
+            Check(play.Caught || play.Collector>=0 || play.Boundary>0);
+            Check(play.Sample(0).Distance(new FieldPlay.Point(ball.Line,0,ball.Depth))<.0001);
+            Check(play.Sample(play.PickupFrame).Distance(play.Pickup)<.0001);
+            if(play.Boundary>0) Check(play.Pickup.Distance(new FieldPlay.Point(0,0,9.38))>=29);
+            if(play.Dropped) Check(play.Attempt!=play.Collector && play.AttemptFrame<play.PickupFrame);
+            count++;
+        }
+        Console.WriteLine("{0} launch and replay checks passed",count);
         var session = new MatchSession();
         session.Start(Mode.Chase);
         session.Back();

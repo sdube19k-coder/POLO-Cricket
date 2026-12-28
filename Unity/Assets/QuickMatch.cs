@@ -101,13 +101,13 @@ namespace Polo.Cricket
             float after = (float)(delivery.Frame - QuickOver.Contact);
             Vector3 ball = BallPosition;
             var path = delivery.Ball;
-            if (after >= 0)
+            if (after >= 0 && delivery.Play==null)
             {
                 var shot = new DriveFlight(after / 60, delivery.LastRuns, delivery.Timing, path);
                 ball = contact + forward * (float)(path.Depth+shot.Forward)
                     + side * (float)(path.Line+shot.Side) + Vector3.up * (float)(path.Height+shot.Vertical);
             }
-            else if (delivery.Frame >= 39)
+            else if (delivery.Frame >= 39 && after<0)
             {
                 path.Incoming(delivery.Frame,out double x,out double z,out double y);
                 ball = contact + forward*(float)z + side*(float)x + Vector3.up*(float)y;
@@ -156,6 +156,12 @@ namespace Polo.Cricket
                 Vector3 centre = contact + forward*9 + side*Vector3.Dot(ball-contact,side)*.22f;
                 eye = Vector3.Lerp(eye,centre + side*15 + Vector3.up*12 - forward*10,wide);
                 target = Vector3.Lerp(target,centre,wide);
+                if(Session.View.Play.Dropped)
+                {
+                    float near=Mathf.SmoothStep(0,1,after/18)*(1-Mathf.SmoothStep(0,1,(after-(float)Session.View.Play.AttemptFrame-3)/12));
+                    eye=Vector3.Lerp(eye,ball+side*3.5f+Vector3.up*1.6f-forward*3,near);
+                    target=Vector3.Lerp(target,ball,near);
+                }
             }
             else if (Session.View.Caught)
             {

@@ -8,12 +8,7 @@ namespace Polo.Cricket
     public sealed class FieldTeam : MonoBehaviour
     {
         static readonly Vector3 U=Vector3.up, F=Vector3.forward, R=Vector3.right;
-        static readonly Vector3[] Stations = {
-            new Vector3(-4,0,8), new Vector3(8,0,3), new Vector3(-8,0,-1),
-            new Vector3(5,0,20), new Vector3(17,0,16), new Vector3(-19,0,10),
-            new Vector3(-13,0,21), new Vector3(11,0,-6), new Vector3(1,0,31),
-            new Vector3(0,0,-4.4f)
-        };
+        static Vector3 Local(FieldPlay.Point p) => new Vector3((float)p.X,(float)p.Y,(float)p.Z);
         static readonly Color32 Red=new Color32(249,67,24,255), Navy=new Color32(16,32,64,255),
             Blue=new Color32(30,93,248,255), Skin=new Color32(172,94,57,255),
             White=new Color32(247,245,218,255), Gold=new Color32(255,192,48,255);
@@ -199,28 +194,23 @@ namespace Polo.Cricket
             Vector3 ball=transform.InverseTransformPoint(world);
             var delivery=game.Ball;
             Vector3 origin=new Vector3((float)delivery.Line,.26f+(float)delivery.Height,(float)delivery.Depth);
-            int slot=(int)delivery.Shot;
-            int active=game.Edge?9:slot+(running && game.Deep?3:0);
-            float pickup=caught?35:game.Deep?39:27;
-            var flight=new DriveFlight(pickup/35,game.Deep?2:1,game.Timing,delivery);
-            Vector3 stop=origin+new Vector3((float)flight.Side,(float)flight.Vertical,(float)flight.Forward);
-            if(caught) stop=game.Edge?new Vector3(1.2f,.73f,-3.9f):Stations[slot]+R*2.55f+U*.62f;
+            FieldPlay play=t>=0?game.Play:null;
+            int active=play?.Collector??-1;
+            float pickup=(float)(play?.PickupFrame??35);
+            Vector3 stop=play==null?origin:Local(play.Pickup);
             Vector3 wicket=new Vector3(0,.55f,-1.87f);
             float collect=Ease((t-pickup)/7);
-            float send=Mathf.Clamp01((t-pickup-7)/((float)game.ReturnFrame-84-pickup-7));
+            float send=Mathf.Clamp01((t-pickup-7)/Mathf.Max(1,(float)game.ReturnFrame-84-pickup-7));
             Vector3 release=Ground(stop)+U*1.39f;
-            if(caught)
+            if(play!=null)
             {
-                // Solve the launch velocity from both endpoints and flight duration.
-                float u=Mathf.Clamp01(t/pickup);
-                float duration=pickup/48f;
-                ball=Vector3.Lerp(origin,stop,u)+U*(4.905f*duration*duration)*u*(1-u);
-            }
-            else if(running)
-            {
-                var shot=new DriveFlight(Mathf.Min(t,pickup)/35,game.Deep?2:1,game.Timing,delivery);
-                ball=origin+new Vector3((float)shot.Side,(float)shot.Vertical,(float)shot.Forward);
-                if(t>=pickup) ball=Vector3.Lerp(Vector3.Lerp(stop,release,collect),wicket,send)+U*(4.905f*Mathf.Pow(((float)game.ReturnFrame-84-pickup-7)/35,2))*send*(1-send);
+                ball=Local(play.Sample(t));
+                if(running && t>=pickup)
+                {
+                    float duration=((float)game.ReturnFrame-84-pickup-7)/35;
+                    ball=Vector3.Lerp(Vector3.Lerp(stop,release,collect),wicket,send)
+                        +U*(4.905f*duration*duration)*send*(1-send);
+                }
             }
             else if(game.Missed && !game.Wicket)
             {
@@ -231,53 +221,77 @@ namespace Polo.Cricket
             building=mesh.vertexCount==0 || hadRunners!=running;
             hadRunners=running;
             if(building) { mesh.Clear(); colors.Clear(); indices.Clear(); }
-            for(int i=0;i<Stations.Length;i++)
+            for(int i=0;i<FieldPlay.Positions.Length;i++)
             {
-                Vector3 p=Stations[i], face=-p, hands=ball;
+                Vector3 p=Local(FieldPlay.Positions[i]), face=-p, hands=ball;
                 float phase=0, speed=0, close=0, land=0, crouch=i==9?.92f:.24f, dive=0, reach=0;
-                if((running||caught) && i==active)
+                bool attempt=play!=null && i==play.Attempt;
+                if(attempt || (running && i==active))
                 {
-                    Vector3 direction=(Ground(stop)-p).normalized;
-                    float u=Mathf.Clamp01(t/pickup);
-                    // Accelerate off the mark and brake for a ground pickup.
-                    // Horizontal velocity stays constant between take-off and contact.
-                    const float launch=13f/35;
-                    float chase=caught?(u<launch?.5f*u*u/launch:u-.5f*launch)/(1-.5f*launch):Ease(u);
-                    float stretch=Ease((t-pickup+12)/12);
-                    float flightTime=Mathf.Clamp((t-13)/48,0,27f/48);
-                    land=caught?Ease((t-39)/9):0;
-                    dive=caught?Ease((t-10)/23):0;
-                    float load=Ease(t/10)*(1-Ease((t-10)/5));
-                    crouch=caught?.62f*load:stretch*(1-collect);
-                    reach=caught?Ease((t-15)/18):stretch;
-                    close=Ease((t-pickup+5)/5);
-                    Vector3 target=Ground(stop)-direction*(caught?1.10f:.58f);
-                    float distance=Vector3.Distance(target,p);
-                    phase=chase*distance*2.5f;
-                    speed=Mathf.Sin(u*Mathf.PI)*(1-dive);
-                    face=Vector3.Slerp(-p.normalized,direction,Ease(t/8));
-                    p=Vector3.Lerp(p,target,chase);
-                    if(caught)
+                    Vector3 intercept=attempt?Local(play.ContactPoint):stop;
+                    float at=attempt?(float)play.AttemptFrame:pickup;
+                    Vector3 station=p;
+                    bool redirect=play.Dropped && !attempt;
+                    if(redirect) p=Local(play.CoverStart(FieldPlay.Positions[i],i));
+                    Vector3 direction=(Ground(intercept)-p).normalized;
+                    if(direction.sqrMagnitude<.001f) direction=F;
+                    float dt=t-at;
+                    bool diving=attempt && play.Dive;
+                    double seconds=play.Seconds(Mathf.Min(t,at));
+                    float travel=(float)play.Travel(i,redirect?seconds-play.TouchSeconds:seconds);
+                    float distance=Mathf.Max(0,Vector3.Distance(Ground(intercept),p)-(diving?1.10f:.51f));
+                    float moved=Mathf.Min(distance,travel);
+                    float stretch=Ease((dt+11)/11);
+                    phase=moved*2.5f;
+                    speed=Ease(travel*3)*(1-Ease((moved-distance+.65f)/.65f));
+                    face=Vector3.Slerp(-p.normalized,direction,Ease(t/7));
+                    p+=direction*moved;
+                    reach=stretch;
+                    close=Ease((dt+4)/4);
+                    hands=intercept;
+                    if(redirect && t<play.AttemptFrame)
                     {
-                        // Take-off, free flight, then dissipate momentum along the turf.
-                        const float hang=27f/48;
-                        float vertical=(.21f-.73f+4.905f*hang*hang)/hang;
-                        float height=.73f+vertical*flightTime-4.905f*flightTime*flightTime;
-                        float rest=Mathf.Lerp(.91f-.31f*crouch+.055f*speed*Mathf.Abs(Mathf.Sin(phase)),.27f,dive);
-                        p+=U*((height-rest)*Ease((t-10)/3));
-                        // Constant friction slows the horizontal slide to rest.
-                        float skid=Mathf.Clamp01((t-35)/14);
-                        Vector3 slide=direction*(.29f*skid*(2-skid));
-                        p+=slide;
-                        ball+=slide-U*((stop.y-.235f)*Ease((t-35)/8));
-                        hands=Vector3.Lerp(stop,ball,close);
+                        float approach=Ease(t/(float)play.AttemptFrame);
+                        p=Vector3.Lerp(station,p,approach);
+                        phase=Vector3.Distance(station,p)*2.5f;
+                        speed=Mathf.Sin(approach*Mathf.PI);
+                        face=Ground(Local(play.ContactPoint))-p;
+                        reach=close=0;
+                    }
+                    if(attempt)
+                    {
+                        if(diving)
+                        {
+                            // Align push-off to the actual interception, including missed dives.
+                            float air=Mathf.Clamp((dt+22)/48,0,27f/48);
+                            const float hang=27f/48;
+                            float vertical=(.21f-.73f+4.905f*hang*hang)/hang;
+                            float height=.73f+vertical*air-4.905f*air*air;
+                            dive=Ease((dt+25)/23);
+                            land=Ease((dt-4)/9);
+                            crouch=.62f*Ease((dt+32)/7)*(1-Ease((dt+25)/5));
+                            speed*=1-dive;
+                            float rest=Mathf.Lerp(.91f-.31f*crouch+.055f*speed*Mathf.Abs(Mathf.Sin(phase)),.27f,dive);
+                            p+=U*((height-rest)*Ease((dt+25)/3));
+                            float skid=Mathf.Clamp01(dt/14);
+                            Vector3 slide=direction*(.29f*skid*(2-skid));
+                            p+=slide;
+                            hands+=slide-U*((intercept.y-.235f)*Ease(dt/8));
+                        }
+                        else
+                        {
+                            crouch=Mathf.Clamp01(1.22f-intercept.y)*stretch;
+                            hands-=direction*.19f*Ease(dt/8);
+                        }
+                        if(caught && dt>=0) ball=hands;
+                        if(play.Dropped) close*=1-Ease(dt/4);
                     }
                     else
                     {
-                        // Gather low, rotate toward the keeper and release overarm.
+                        crouch=stretch*(1-collect);
                         face=Vector3.Slerp(face,Ground(wicket-stop).normalized,collect);
                         hands=Vector3.Lerp(stop,release,collect);
-                        reach*=1-Ease((t-pickup-7)/9);
+                        reach*=1-Ease((dt-7)/9);
                     }
                 }
                 else if(i==9 && running)
@@ -293,9 +307,10 @@ namespace Polo.Cricket
                 {
                     reach=Ease(t/12); close=reach;
                 }
-                else if(t>0 && !game.Missed && i!=9)
+                else if(t>0 && play!=null && i!=9)
                 {
-                    Vector3 delta=Ground(ball)-p;
+                    // Back up the closest player from the line of the moving ball.
+                    Vector3 delta=Ground(Local(play.Sample(Mathf.Min(pickup,t+6))))-p;
                     float move=Ease((t-i%4)/(30+i%5));
                     p+=Vector3.ClampMagnitude(delta,3)*move*.65f;
                     phase=move*4.9f+i*2.4f;

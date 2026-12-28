@@ -53,23 +53,28 @@ namespace Polo.Cricket
                 session.Game.Wickets == 1 && session.Game.Balls == 6;
             // Exercise the return throw, both kinds of catch, and a safe single.
             session.Start(Mode.Quick,73);
-            double[] offsets = {3.75,5.25,-7,7,5.25,0};
+            double[] offsets = {3.75,-7.50,-7.25,6.6,5.25,0};
             var captured = new System.Collections.Generic.HashSet<string>();
             for(int i=0;i<1400 && session.Screen!=ScreenState.Result;i++)
             {
                 var g=session.Game;
-                if(g.CanSwing && g.Frame>=g.Ball.BounceFrame+offsets[g.Balls]-g.Pace/120) g.Swing();
-                if(g.CanRun && g.Frame>=93 && g.Balls<2) g.Swing();
-                string name=g.RunOut?"RunOut":g.Running && g.Frame>101 && g.Frame<109?"Running":
-                    g.Caught && !g.Edge && g.Frame>=128?"Landing":
-                    g.Caught && !g.Edge && g.Frame>=111 && g.Frame<116?"Takeoff":
-                    g.Caught && g.Frame>=119?(g.Edge?"Keeper":"Dive"):null;
+                // Pin test input to sub-frame times to exercise narrow fingertip chances.
+                if(g.CanSwing)
+                {
+                    double wait=(g.Ball.BounceFrame+offsets[g.Balls]-g.Frame)/g.Pace;
+                    if(wait<=1.0/60+.00001) { g.Advance(wait); g.Swing(); }
+                }
+                if(g.CanRun && g.Frame>=93 && (g.Balls==0 || g.Balls==4)) g.Swing();
+                string name=g.Dropped && g.Frame>=86+g.Play.PickupFrame?"Recovery":g.Dropped?"Drop":g.RunOut?"RunOut":g.Running && g.Frame>101 && g.Frame<109?"Running":
+                    g.Caught && !g.Edge && g.Frame>=g.Decision+9?"Landing":
+                    g.Caught && !g.Edge && g.Frame>=g.Decision-8 && g.Frame<g.Decision-2?"Takeoff":
+                    g.Caught && g.Frame>=g.Decision?(g.Edge?"Keeper":"Dive"):null;
                 if(name!=null && captured.Add(name)) yield return Save(name);
                 yield return null;
             }
             yield return Save("FieldResult");
             Debug.Log($"Field test {session.Game.Runs}/{session.Game.Wickets} {session.Game.History}");
-            passed &= captured.Count==6 && session.Game.Finished && session.Game.Runs==10 && session.Game.Wickets==3;
+            passed &= captured.Count==8 && session.Game.Finished && session.Game.Runs==10 && session.Game.Wickets==3;
             Debug.Log("POLO player check " + (passed ? "passed" : "failed"));
             Application.Quit(passed ? 0 : 1);
         }

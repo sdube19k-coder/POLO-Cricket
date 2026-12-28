@@ -8,7 +8,7 @@ A fast, offline batting game in Unity. Play a single over, chase 12 in six balls
 
 1. **Watch the bounce.** The meter shows the pace, line and length. Tap, click or press Space when the white marker reaches gold for six. The batter selects a straight drive, cover drive or pull.
 2. **Read the field.** A less precise shot can go for four or stay in play. The first run starts automatically. When **Tap for two** appears, tap again to turn back. A deep fielder gives you more time. Against a close fielder, keep the single.
-3. **Beat the throw.** A late return to the crease loses a wicket. The completed first run still counts. An early mistimed shot can carry to a diving fielder. A late edge can go to the keeper.
+3. **Beat the throw.** A late return to the crease loses a wicket. The completed first run still counts. An early mistimed shot can carry to a diving fielder. A late edge can go to the keeper. Watch for **Dropped!** when a fielder only gets fingertips to the ball. Cover can still pick it up and throw down the stumps.
 4. **Review the play.** Pause with the top-right button or Escape. Replay and Crowd freeze the live match clock. Choose 30 or 60 FPS on the home screen. Only challenge best scores are saved locally.
 
 | Running between wickets | Return to the keeper |
@@ -16,6 +16,8 @@ A fast, offline batting game in Unity. Play a single over, chase 12 in six balls
 | ![Running two](Review/Player/Running.png) | ![Run-out](Review/Player/RunOut.png) |
 | **Diving catch** | **Caught behind** |
 | ![Fielder diving](Review/Player/Dive.png) | ![Keeper catch](Review/Player/Keeper.png) |
+| **Dropped chance** | **Covering player** |
+| ![Dropped catch](Review/Player/Drop.png) | ![Chase after a deflection](Review/Player/Recovery.png) |
 | **In flight** | **Landing** |
 | ![Diving before contact](Review/Player/Takeoff.png) | ![Sliding after contact](Review/Player/Landing.png) |
 | **Home** | **Scorecard** |
@@ -49,14 +51,17 @@ The first two checks need Visual Studio Build Tools. CheckRuntime uses installed
 | Delivery | Shuffled line, length, pace, bounce and shot selection |
 | QuickOver | Timing, score, wickets, target and replay snapshot |
 | MatchSession | Match modes, navigation, pause and replay clocks |
-| DriveFlight | Time-based trajectory after impact, bounce and roll |
+| FieldPlay | Ball flight, bounce, interception, drops, recovery and boundary decisions |
+| DriveFlight | Missed deliveries and reference trajectories |
 | QuickMatch | Rig playback, input, camera and local settings |
 | MatchHud | Safe-area layout and match controls |
 | FieldTeam | Shared mesh for the fielders, wicketkeeper and runners, plus pickups and returns |
 | StandCrowd | Batched cheering supporters with shader-driven arm movement |
 | Editor | Scene generation, URP configuration, FBX checks and development APK build |
 
-The Blender clips are motion references. Art/variants.py bakes the cover and pull clips on the same skeleton. Unity verifies the blade position for each shot at frame 84. The score comes from timing. Catches and pickups follow authored paths selected by the shot and timing. Run-outs compare the return frame against the runner’s arrival. Fielders use a shared procedural mesh with two-link limb posing, distance-based strides, and padded keeper gloves. A gravity-driven dive carries the player into a short slide. The ball follows a timed arc into the hands. The simulation uses the same clock for live play and replay. Free-form collision detection and manual field placement remain future work. Refine the characters separately and preserve the clip markers and bone bindings.
+The Blender clips are motion references. Art/variants.py bakes the cover and pull clips on the same skeleton. Unity verifies the blade position for each shot at frame 84. The shot sets the launch direction and velocity. FieldPlay integrates gravity, bounce and turf friction at 100 Hz and checks each player’s reaction delay, acceleration, sprint speed and reach against the ball. A marginal touch can deflect the ball. Cover then reacts from its position at the touch. Crossing the rope before the first bounce scores six. A grounded boundary scores four. The same simulation drives the live view and replay.
+
+The starting field is fixed. The game uses reach checks and procedural animation for catches. Return throws use a compressed clock to keep overs short.
 
 ## Refresh the gallery
 

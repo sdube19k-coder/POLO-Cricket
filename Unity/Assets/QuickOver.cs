@@ -11,11 +11,14 @@ namespace Polo.Cricket
         readonly Delivery[] plan;
         public Delivery Ball { get; private set; }
         public bool Wicket => RunOut || Caught || (Missed && Ball.Shot == Stroke.Drive);
-        public bool Caught => Frame>=Contact && tap.HasValue && Math.Abs(Timing)>6 && Math.Abs(Timing)<=8;
-        public bool Edge => Caught && Timing>0;
-        public bool Running => Frame>=Contact && tap.HasValue && Math.Abs(Timing)>3 && Math.Abs(Timing)<=6;
-        public bool Deep => Math.Abs(Timing)<=4.5;
-        public double ReturnFrame => Deep ? 144 : 132;
+        public FieldPlay Play { get; private set; }
+        public bool Caught => Frame>=Contact && Play!=null && Play.Caught;
+        public bool Edge => Caught && Play.Attempt==9;
+        public bool Dropped => Frame>=Contact && Play!=null && Play.Dropped && Frame>=Contact+Play.AttemptFrame;
+        public bool Running => Frame>=Contact && Play!=null && !Caught && Play.Boundary==0;
+        public bool Deep => ReturnFrame>=140;
+        public double ReturnFrame => Play?.ReturnFrame ?? 144;
+        public double Decision => Caught?Contact+Play.AttemptFrame:Running?ReturnFrame:Contact;
         public double? SecondCall { get; private set; }
         public double Turn => Math.Max(112,SecondCall ?? 112);
         public bool CanRun => Running && !SecondCall.HasValue && Frame<120 && (Target==0 || Runs+1<Target);
@@ -116,16 +119,22 @@ namespace Polo.Cricket
                 // Split large time steps at contact and the throw so scoring is frame-rate independent.
                 double rate = ClockRate;
                 double stop = before<Contact ? Contact : Running && before<ReturnFrame ? ReturnFrame :
-                    Caught && before<119 ? 119 : End;
+                    Caught && before<Decision ? Decision : End;
                 double step = Math.Min(remaining * rate, stop - before);
                 Frame += step;
                 remaining -= step / rate;
-                if (Frame>=stop && stop!=End && (!Running && !Caught || stop>Contact)) Resolve();
+                if (Frame>=stop && stop!=End)
+                {
+                    if(stop==Contact && tap.HasValue && Math.Abs(Timing)<=8)
+                        Play=new FieldPlay(Ball,Timing);
+                    if(stop==Decision) Resolve();
+                }
                 if (Frame >= End && !InningsClosed)
                 {
                     Frame = 1;
                     Ball = plan[Balls];
                     tap = null;
+                    Play = null;
                     SecondCall = null;
                     LastRuns = 0;
                     Feedback = "";
@@ -137,7 +146,7 @@ namespace Polo.Cricket
         {
             double error = (tap ?? double.PositiveInfinity) - Ball.BounceFrame;
             double gap = Math.Abs(error);
-            LastRuns = gap <= 1.65 ? 6 : gap <= 3 ? 4 : Running ? (SecondCall.HasValue && !RunOut ? 2 : 1) : 0;
+            LastRuns = Running ? (SecondCall.HasValue && !RunOut ? 2 : 1) : (Play?.Boundary ?? 0);
             Feedback = !tap.HasValue ? "Bowled" : gap > 6 ?
                 (error < 0 ? "Too early" : "Too late") :
                 LastRuns == 6 ? "SIX!" : LastRuns == 4 ? "FOUR!" : "On the bat";
