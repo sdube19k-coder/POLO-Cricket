@@ -16,6 +16,8 @@ A fast, offline batting game in Unity. Play a single over, chase 12 in six balls
 | ![Running two](Review/Player/Running.png) | ![Run-out](Review/Player/RunOut.png) |
 | **Diving catch** | **Caught behind** |
 | ![Fielder diving](Review/Player/Dive.png) | ![Keeper catch](Review/Player/Keeper.png) |
+| **In flight** | **Landing** |
+| ![Diving before contact](Review/Player/Takeoff.png) | ![Sliding after contact](Review/Player/Landing.png) |
 | **Home** | **Scorecard** |
 | ![Home menu](Review/Player/Home.png) | ![Fielding test scorecard](Review/Player/FieldResult.png) |
 
@@ -54,7 +56,7 @@ The first two checks need Visual Studio Build Tools. CheckRuntime uses installed
 | StandCrowd | Batched cheering supporters with shader-driven arm movement |
 | Editor | Scene generation, URP configuration, FBX checks and development APK build |
 
-The Blender clips are motion references. Art/variants.py bakes the cover and pull clips on the same skeleton. Unity verifies the blade position for each shot at frame 84. The score comes from timing. Catches and pickups follow authored paths selected by the shot and timing. Run-outs compare the return frame against the runner’s arrival. Fielders use simplified procedural models. Free-form collision detection and manual field placement remain future work. Refine the characters separately and preserve the clip markers and bone bindings.
+The Blender clips are motion references. Art/variants.py bakes the cover and pull clips on the same skeleton. Unity verifies the blade position for each shot at frame 84. The score comes from timing. Catches and pickups follow authored paths selected by the shot and timing. Run-outs compare the return frame against the runner’s arrival. Fielders use a shared procedural mesh with two-link limb posing, distance-based strides, and padded keeper gloves. A gravity-driven dive carries the player into a short slide. The ball follows a timed arc into the hands. The simulation uses the same clock for live play and replay. Free-form collision detection and manual field placement remain future work. Refine the characters separately and preserve the clip markers and bone bindings.
 
 ## Refresh the gallery
 

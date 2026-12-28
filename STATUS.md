@@ -73,3 +73,13 @@ Nine outfielders plus the wicketkeeper join the existing bowler. A shared proced
 TestPlayer now captures two seeded overs. The boundary test expects 30/1. The fielding test expects 10/3 from two runs, one plus a run-out, two catches, a single and a six. TestMatch also checks late calls and replay state at three simulated rates. Real-device performance remains unmeasured.
 
 Both Windows matches passed with the expected scores. Verified the regenerated scenes and ARM64 Android development APK signature and launcher. The corrected keeper capture leaves the non-striker at the far crease.
+
+## Fielding motion and kit
+
+The keeper wears a navy helmet, grille, leg guards and segmented gloves. Fielders have shaped jerseys, boot soles, caps, faces, wristbands and cast shadows. The mesh caches the ready stance, reuses topology and computes normals with the player geometry.
+
+FieldTeam solves knees and elbows using two-link geometry. Distance drives the lead chase, with staggered reactions from backing fielders. Take-off uses a vertical velocity calculated for a 27-frame flight at 48 source frames per second under 9.81 m/s². A short friction slide follows the catch. The ball and throw use endpoint-constrained parabolas. Timing still chooses the result. Contact targets and the landing surface are authored, with no ragdoll or dynamic catch adjudication.
+
+The Windows test also records frames before contact and after landing. The README displays those beside the match screenshots.
+
+The updated Windows build passed both scripted matches and the 300-over timing suite. The gallery includes the flight, contact and landing frames. Mobile frame pacing still needs hardware measurements.

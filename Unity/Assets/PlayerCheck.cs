@@ -61,13 +61,15 @@ namespace Polo.Cricket
                 if(g.CanSwing && g.Frame>=g.Ball.BounceFrame+offsets[g.Balls]-g.Pace/120) g.Swing();
                 if(g.CanRun && g.Frame>=93 && g.Balls<2) g.Swing();
                 string name=g.RunOut?"RunOut":g.Running && g.Frame>101 && g.Frame<109?"Running":
+                    g.Caught && !g.Edge && g.Frame>=128?"Landing":
+                    g.Caught && !g.Edge && g.Frame>=111 && g.Frame<116?"Takeoff":
                     g.Caught && g.Frame>=119?(g.Edge?"Keeper":"Dive"):null;
                 if(name!=null && captured.Add(name)) yield return Save(name);
                 yield return null;
             }
             yield return Save("FieldResult");
             Debug.Log($"Field test {session.Game.Runs}/{session.Game.Wickets} {session.Game.History}");
-            passed &= captured.Count==4 && session.Game.Finished && session.Game.Runs==10 && session.Game.Wickets==3;
+            passed &= captured.Count==6 && session.Game.Finished && session.Game.Runs==10 && session.Game.Wickets==3;
             Debug.Log("POLO player check " + (passed ? "passed" : "failed"));
             Application.Quit(passed ? 0 : 1);
         }
