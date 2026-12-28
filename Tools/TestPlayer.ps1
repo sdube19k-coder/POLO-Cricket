@@ -8,7 +8,7 @@ $argsList=@('--polo-check','-force-d3d11','-screen-fullscreen','0','-screen-widt
 $started=Get-Date
 $style=if ($Visible) { "Normal" } else { "Hidden" }
 $player=Start-Process -FilePath $exe -ArgumentList $argsList -WindowStyle $style -PassThru
-if (!$player.WaitForExit(120000)) {
+if (!$player.WaitForExit(240000)) {
     $player.Kill()
     throw "Test player timed out. Check $log"
 }
@@ -17,7 +17,7 @@ if ($player.ExitCode -ne 0 -or !(Select-String -Path $log -SimpleMatch 'POLO pla
     throw "Player verification failed. Check $log"
 }
 Add-Type -AssemblyName System.Drawing
-foreach ($name in 'Home','Bowler','Celebration','Batting','Return','Scorecard','DeepField','Chase','Impact','Cover','Drive','Pull','Six','Running','Dive','Drop','Recovery','Takeoff','Landing','Keeper','RunOut','FieldResult','Stands','Result') {
+foreach ($name in 'Home','Selection','Bowler','Celebration','Batting','Return','Scorecard','DeepField','Chase','Impact','Cover','Drive','Pull','Six','Running','Dive','Drop','Recovery','Takeoff','Landing','Keeper','RunOut','FieldResult','Stands','Result') {
     $path=Get-Item "$root/Review/Player/$name.png"
     if ($path.LastWriteTime -lt $started) { throw "Missing new capture for $name" }
     $bitmap=[Drawing.Bitmap]::new($path.FullName)

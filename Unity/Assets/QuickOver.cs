@@ -39,14 +39,24 @@ namespace Polo.Cricket
         public double Turn => Math.Max(112,SecondCall ?? 112);
         public bool CanRun => Running && !SecondCall.HasValue && Frame<120 && (Target==0 || Runs+1<Target);
         public bool RunOut => SecondCall.HasValue && Frame>=ReturnFrame && Turn+28>ReturnFrame;
-        // Reserve two seconds for the sprint and throw. Replay uses the same source frames.
+        // Keep runners, throw, ball and broadcast camera on one continuous clock.
         // If no shot was committed at the bounce, ease the remaining approach
         // into one out-and-back window. The ball never reverses or repeats.
         const double Turnaround = 10, Tail = 30;
-        bool Extended => !tap.HasValue || tap.Value>Ball.BounceFrame+1e-7;
-        public double ClockRate => Running ? 35 : Caught ? 48 :
+        bool Extended => guided || !tap.HasValue || tap.Value>Ball.BounceFrame+1e-7;
+        // The first pass and reflected pass always fit inside five real seconds.
+        // Render between source frames. A 25-frame single now takes 2.5 seconds.
+        readonly bool guided;
+        public const double SelectionSeconds=5;
+        public double MeterRate => guided ? (Ball.BounceFrame-1+Tail)/SelectionSeconds : Pace;
+        public double TimeLeft => Math.Max(0,(Frame<Ball.BounceFrame ?
+            Ball.BounceFrame-Frame+Tail : (Contact-Frame)*Tail/(Contact-Ball.BounceFrame))/MeterRate);
+        public double ClockRate => Frame>=Contact ? FieldRate :
             Extended && Frame>=Ball.BounceFrame && Frame<Contact ?
-                Pace*(Contact-Ball.BounceFrame)/Tail : Pace;
+                MeterRate*(Contact-Ball.BounceFrame)/Tail : MeterRate;
+        double FieldRate => guided ? (Running ? 10 : Caught ? 24 : 36) :
+            (Running ? 35 : Caught ? 48 : Pace);
+
         double Cursor
         {
             get
@@ -57,11 +67,20 @@ namespace Polo.Cricket
         }
         public bool Returning => Cursor>Turnaround;
         public double Marker => Returning ? 2*Turnaround-Cursor : Cursor;
+        // Ease into each sprint and brake at the crease without moving scoring deadlines.
+        static double Sprint(double t)
+        {
+            t=Math.Max(0,Math.Min(1,t));
+            const double ramp=.15;
+            if(t<ramp) return t*t/(2*ramp*(1-ramp));
+            if(t>1-ramp) return 1-(1-t)*(1-t)/(2*ramp*(1-ramp));
+            return (t-ramp*.5)/(1-ramp);
+        }
         public double Crossing(double frame)
         {
-            double first = Math.Max(0,Math.Min(1,(frame-87)/25));
+            double first = Sprint((frame-87)/25);
             if (!SecondCall.HasValue || frame<Turn) return first;
-            return 1-Math.Min(1,(Math.Min(frame,ReturnFrame)-Turn)/28);
+            return 1-Sprint((Math.Min(frame,ReturnFrame)-Turn)/28);
         }
         public int Sixes { get; private set; }
         public string History { get; private set; } = "";
@@ -70,16 +89,30 @@ namespace Polo.Cricket
         public int Limit => limit;
         public double Pace => Ball.Pace;
         public double? TapFrame => tap;
-        public double Timing => tap.HasValue ? Marker : 0;
+        public Stroke? Choice { get; private set; }
+        public Stroke StrokeToPlay => Choice ?? Ball.Shot;
+        public bool WrongShot => Choice.HasValue && Choice.Value!=Ball.Shot;
+        public bool CanChoose => Frame<Contact && !tap.HasValue;
+        double? selectedAt;
+        // Choosing alone plays a controlled ground stroke. A separate timing
+        // tap overrides the assist, with a chance to hit a boundary.
+        public double Timing => tap.HasValue ? Marker : Choice.HasValue ? 3.75 : 0;
+        public void Choose(Stroke shot)
+        {
+            if(!CanChoose) return;
+            if(!Choice.HasValue) selectedAt=Frame;
+            Choice=shot;
+        }
         public bool Won => Target > 0 && Runs >= Target;
         bool InningsClosed => Balls >= limit || Won || Wickets >= 10;
         public QuickOver LastDelivery { get; private set; }
         double? tap;
 
-        public QuickOver(int overs = 1, int target = 0, bool varied = false, int? seed = null)
+        public QuickOver(int overs = 1, int target = 0, bool varied = false, int? seed = null, bool guided = false)
         {
             if (overs < 1 || overs > 20 || target < 0)
                 throw new ArgumentOutOfRangeException();
+            this.guided=guided;
             limit = overs * 6;
             Target = target;
             plan = Delivery.Plan(limit,varied,seed ?? Environment.TickCount);
@@ -127,13 +160,13 @@ namespace Polo.Cricket
                     double t = Frame / Ready;
                     return Frame + 0.14 * Ready * t * t * (1 - t);
                 }
-                if (!tap.HasValue)
+                if (!tap.HasValue && !Choice.HasValue)
                 {
                     double back = Math.Max(0, (Frame - 99) / (End - 99));
                     return Ready - (Ready - 1) * back * back * (3 - 2 * back);
                 }
                 double error = Timing;
-                double start = Math.Max(Ready, tap.Value);
+                double start = Math.Max(Ready, selectedAt ?? tap.Value);
                 double hit = Math.Abs(error) <= 8 ? Contact : Contact + Math.Max(-7, error * .55);
                 if (Frame <= start) return Ready;
                 if (Frame >= hit) return Math.Min(167, Contact + (Frame - hit) * 83 / (End - hit));
@@ -158,7 +191,7 @@ namespace Polo.Cricket
                 remaining -= step / rate;
                 if (Frame>=stop && stop>=Contact && stop!=End)
                 {
-                    if(stop==Contact && tap.HasValue && Math.Abs(Timing)<=8)
+                    if(stop==Contact && !WrongShot && (tap.HasValue || Choice.HasValue) && Math.Abs(Timing)<=8)
                         Play=new FieldPlay(Ball,Timing,Field.Spots);
                     if(stop==Decision) Resolve();
                 }
@@ -171,6 +204,8 @@ namespace Polo.Cricket
                     Frame = 1;
                     Ball = plan[Balls];
                     tap = null;
+                    selectedAt = null;
+                    Choice = null;
                     Play = null;
                     SecondCall = null;
                     LastRuns = 0;
@@ -192,9 +227,11 @@ namespace Polo.Cricket
             if (LastRuns == 6) Sixes++;
             if (Wicket) Wickets++;
             if (Wicket && !RunOut) BowlerWickets++;
+            if(WrongShot) Feedback="Wrong shot";
+            if(Choice.HasValue && !tap.HasValue && !WrongShot) Feedback="On the bat";
             if (Caught) Feedback = Edge ? "Caught behind" : "Caught";
             if (Running) Feedback = RunOut ? "Run out" : "Safe";
-            if (Missed && !Wicket && !tap.HasValue) Feedback = "Left alone";
+            if (Missed && !Wicket && !tap.HasValue && !Choice.HasValue) Feedback = "Left alone";
             Players=Players.Record(LastRuns,Wicket?(RunOut?"Run out":Caught?Feedback:"Bowled"):null);
             Over = Balls%6==1 ? new string[6] : (string[])Over.Clone();
             Over[(Balls-1)%6]=RunOut?"1+W":Wicket?"W":LastRuns.ToString();

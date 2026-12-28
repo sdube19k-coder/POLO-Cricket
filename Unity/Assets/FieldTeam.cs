@@ -334,9 +334,12 @@ namespace Polo.Cricket
             {
                 float progress=running?(float)game.Crossing(game.Frame):0;
                 float z=Mathf.Lerp(-1.12f,19.72f,i==0?1-progress:progress);
-                float dir=(i==0?-1:1)*(game.SecondCall.HasValue && game.Frame>=game.Turn?-1:1);
+                // Pivot through the crease and keep the gait moving forward on the return.
+                float pivot=game.SecondCall.HasValue ? Ease((float)(game.Frame-game.Turn+2)/5) : 0;
+                Vector3 heading=Quaternion.AngleAxis(180*pivot,Vector3.up)*F*(i==0?-1:1);
+                float distance=game.SecondCall.HasValue && game.Frame>=game.Turn ? 2-progress : progress;
                 float stride=game.RunOut?0:Ease(Mathf.Min(progress,1-progress)*12);
-                Player(F*z+R*(i==0?1.12f:-1.12f),F*dir,progress*40,stride,0,0,true,false,0,ball);
+                Player(F*z+R*(i==0?1.12f:-1.12f),heading,distance*40,stride,0,0,true,false,0,ball);
             }
             mesh.SetVertices(points);
             if(building) { mesh.SetColors(colors); mesh.SetTriangles(indices,0); }

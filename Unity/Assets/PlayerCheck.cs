@@ -19,9 +19,10 @@ namespace Polo.Cricket
         IEnumerator Start()
         {
             Application.runInBackground = true;
-            Time.captureFramerate = 60;
+            Time.captureFramerate = 30;
             var match = FindFirstObjectByType<QuickMatch>();
             yield return null;
+            Application.targetFrameRate=120;
             match.Session.SelectOvers(3);
             yield return Save("Home");
             match.Session.SelectOvers(1);
@@ -29,7 +30,7 @@ namespace Polo.Cricket
             session.Start(Mode.Quick,73);
             bool inspected = false, secondPass=false;
             var seen = new System.Collections.Generic.HashSet<Stroke>();
-            for (int i = 0; i < 1200 && session.Screen != ScreenState.Result; i++)
+            for (int i = 0; i < 2600 && session.Screen != ScreenState.Result; i++)
             {
                 var over = session.Game;
                 if(over.Balls==0 && over.CanSwing)
@@ -42,9 +43,14 @@ namespace Polo.Cricket
                     if(over.Returning && over.Marker<=.75) over.Swing();
                 }
                 else if (over.CanSwing && over.Frame >= over.Ball.BounceFrame-.75 && (over.Ball.Shot!=Stroke.Drive || over.Wickets>0)) over.Swing();
-                if(i==19) yield return Save("Bowler");
+                if(i==16) yield return Save("Bowler");
+                if(i==39)
+                {
+                    over.Choose(over.Ball.Shot);
+                    yield return Save("Selection");
+                }
                 if(over.Balls==0 && over.Frame>=47 && over.Frame<49) yield return Save("Batting");
-                if(over.Balls==1 && match.Celebration && over.Frame>=142 && over.Frame<143) yield return Save("Celebration");
+                if(over.Balls==1 && match.Celebration && over.Frame>=142 && over.Frame<146) yield return Save("Celebration");
                 if (over.Balls==4 && over.Frame>=45 && over.Frame<47) yield return Save("DeepField");
                 if (over.LastRuns==6 && seen.Add(over.Ball.Shot))
                 {
@@ -69,14 +75,14 @@ namespace Polo.Cricket
             session.Start(Mode.Quick,73);
             double[] offsets = {3.75,-7.50,-7.25,6.6,5.25,0};
             var captured = new System.Collections.Generic.HashSet<string>();
-            for(int i=0;i<1400 && session.Screen!=ScreenState.Result;i++)
+            for(int i=0;i<2600 && session.Screen!=ScreenState.Result;i++)
             {
                 var g=session.Game;
                 // Pin test input to sub-frame times to exercise narrow fingertip chances.
                 if(g.CanSwing)
                 {
-                    double wait=(offsets[g.Balls]-g.Marker)/g.Pace;
-                    if(wait<=1.0/60+.00001) { g.Advance(wait); g.Swing(); }
+                    double wait=(offsets[g.Balls]-g.Marker)/g.MeterRate;
+                    if(wait<=1.0/30+.00001) { g.Advance(wait); g.Swing(); }
                 }
                 if(g.CanRun && g.Frame>=93 && (g.Balls==0 || g.Balls==4)) g.Swing();
                 string name=g.Dropped && g.Frame>=86+g.Play.PickupFrame?"Recovery":g.Dropped?"Drop":g.RunOut?"RunOut":g.Running && g.Frame>101 && g.Frame<109?"Running":
@@ -97,7 +103,7 @@ namespace Polo.Cricket
             Debug.Log($"Field test {session.Game.Runs}/{session.Game.Wickets} {session.Game.History}");
             passed &= captured.Count==8 && session.Game.Finished && session.Game.Runs==10 && session.Game.Wickets==3;
             session.Start(Mode.Chase,73);
-            for(int i=0;i<260;i++)
+            for(int i=0;i<460;i++)
             {
                 var g=session.Game;
                 if(g.Balls==1 && g.Frame>=47 && g.Frame<70)

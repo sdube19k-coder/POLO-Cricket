@@ -27,7 +27,7 @@ namespace Polo.Cricket
         public void Start(Mode mode, int? seed = null)
         {
             Mode = mode;
-            Game = new QuickOver(mode == Mode.Challenge ? 3 : Overs, mode == Mode.Chase ? ChaseTarget : 0, true, seed);
+            Game = new QuickOver(mode == Mode.Challenge ? 3 : Overs, mode == Mode.Chase ? ChaseTarget : 0, true, seed, guided:true);
             Screen = ScreenState.Playing;
         }
 

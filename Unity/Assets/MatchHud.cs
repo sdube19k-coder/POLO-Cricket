@@ -7,17 +7,55 @@ namespace Polo.Cricket
     {
         public QuickMatch Match;
         MatchSession Session => Match.Session;
-        static readonly Color Ink = new Color(.045f,.04f,.14f,.94f);
-        static readonly Color Glass = new Color(.16f,.16f,.33f,.95f);
-        static readonly Color Soft = new Color(.78f,.81f,1);
-        static readonly Color Gold = new Color(1,.84f,.29f);
+        static readonly Color Ink = new Color(.035f,.075f,.15f,.97f);
+        static readonly Color Glass = new Color(.17f,.24f,.36f,.95f);
+        static readonly Color Soft = new Color(.77f,.84f,.94f);
+        static readonly Color Gold = new Color(1,.82f,.28f);
         static readonly Color Coral = new Color(1,.27f,.32f);
         static readonly Color White = Color.white;
         static bool Tall => Screen.safeArea.height > Screen.safeArea.width;
         static float Scale => Mathf.Min(Screen.safeArea.width/(Tall?420:820), Screen.safeArea.height/(Tall?710:540));
         GUIStyle type;
-        Texture2D shade, sunset;
+        Texture2D shade;
+        static readonly Color Paper=new Color(.95f,.97f,1);
         float w,h;
+
+        static Rect Panel(float width,float height) =>
+            new Rect(width-200,height-(Tall?429:339),188,204);
+
+        // Hit-test in the same safe-area units used for rendering. Consume the
+        // whole panel so picking a stroke can never also trigger a timing tap.
+        public bool PickShot(Vector2 point)
+        {
+            var game=Session.Game;
+            if(Session.Screen!=ScreenState.Playing || !game.CanChoose) return false;
+            Rect safe=Screen.safeArea, panel=Panel(safe.width/Scale,safe.height/Scale);
+            Vector2 local=new Vector2((point.x-safe.x)/Scale,(safe.yMax-point.y)/Scale);
+            if(!panel.Contains(local)) return false;
+            float row=local.y-panel.y-37;
+            if(row>=0 && row<156) game.Choose((Stroke)(int)(row/52));
+            return true;
+        }
+
+        static readonly string[] ShotLabels={"Straight drive","Cover drive","Pull shot"};
+        void ShotPanel(QuickOver game)
+        {
+            Rect panel=Panel(w,h);
+            float x=panel.x, y=panel.y;
+            Box(x,y,188,204,Night,14);
+            Text(x+13,y+3,116,32,game.Choice.HasValue?"SHOT READY":"SELECT SHOT",13,White);
+            Text(x+126,y+3,54,32,$"{game.TimeLeft:F1}s",16,Gold,true);
+            for(int i=0;i<3;i++)
+            {
+                float top=y+40+i*52;
+                bool picked=game.Choice==(Stroke)i, fits=game.Ball.Shot==(Stroke)i;
+                Box(x+8,top,172,46,picked?Gold:Paper,8);
+                Box(x+18,top+13,20,20,picked?Night:Blue,6);
+                Text(x+18,top+13,20,20,(i+1).ToString(),12,White,true);
+                Text(x+46,top+3,130,fits?24:40,ShotLabels[i],15,Night);
+                if(fits) Text(x+46,top+24,128,17,"RECOMMENDED",10,picked?Night:Blue);
+            }
+        }
 
         public bool InPlayArea(Vector2 point)
         {
@@ -36,7 +74,7 @@ namespace Polo.Cricket
             return tex;
         }
 
-        void OnDestroy() { Destroy(shade); Destroy(sunset); }
+        void OnDestroy() { Destroy(shade); }
 
         static void Box(float x,float y,float width,float height,Color color,float radius=14,Texture2D texture=null)
         {
@@ -58,20 +96,17 @@ namespace Polo.Cricket
         {
             var rect = new Rect(x,y,width,52);
             bool hover = rect.Contains(Event.current.mousePosition);
-            Color fill=primary?new Color(1,.80f,.12f):
-                title=="Challenge" || title=="Replay" || title=="Restart"?new Color(1,.44f,.68f):
-                title=="Crowd" || title.StartsWith("Chase ") || title=="Home"?new Color(.14f,.94f,.69f):
-                title=="II"?new Color(1,.74f,.17f):new Color(.19f,.82f,1);
-            Color label=new Color(.055f,.058f,.18f);
-            Box(x,y+5,width,52,new Color(fill.r*.65f,fill.g*.48f,fill.b*.72f),18);
-            if(hover && Input.GetMouseButton(0)) y+=3;
-            Box(x,y,width,52,fill,18);
-            Box(x+3,y+2,width-6,25,new Color(1,1,1,hover?.32f:.15f),14);
+            Color fill=primary?Gold:Paper;
+            Color label=Night;
+            bool down=hover && Input.GetMouseButton(0);
+            if(down) y+=2;
+            Box(x,y+2,width,52,new Color(.02f,.06f,.13f,.38f),10);
+            Box(x,y,width,52,down?Color.Lerp(fill,Blue,.16f):fill,10);
             if (detail==null) Text(x,y,width,52,title,16,label,true);
             else
             {
                 Text(x+20,y,width-40,52,title,19,label,false,true);
-                Box(x+width-136,y+12,91,28,new Color(1,1,1,.42f),14);
+                Box(x+width-136,y+12,91,28,primary?new Color(1,1,1,.36f):new Color(.86f,.9f,.97f),6);
                 Text(x+width-136,y,91,52,detail,13,label,true);
                 var matrix = GUI.matrix;
                 var tip = new Vector2(x+width-21,y+26);
@@ -87,7 +122,6 @@ namespace Polo.Cricket
         {
             if (!Match || Session==null || Scale<=0) return;
             if (type==null) type = new GUIStyle(GUIStyle.none);
-            if (!sunset) sunset = Ramp(new Color(1,.39f,.12f),new Color(.93f,.08f,.38f),false);
             Rect safe = Screen.safeArea;
             w = safe.width/Scale;
             h = safe.height/Scale;
@@ -117,22 +151,22 @@ namespace Polo.Cricket
             {
                 if (shade) Destroy(shade);
                 verticalShade = Tall;
-                shade = Ramp(new Color(.045f,.035f,.16f,1),new Color(.045f,.035f,.16f,0),Tall);
+                shade = Ramp(new Color(.01f,.05f,.135f,1),new Color(.01f,.05f,.135f,0),Tall);
             }
             if (Tall) Box(0,h-645,w,645,White,0,shade);
             else Box(0,0,Mathf.Max(700,w*.78f),h,White,0,shade);
             float x = Tall?(w-354)/2:w*.055f, y=Tall?h-515:(h-504)/2;
             Text(x,y,350,70,"POLO",67,White,false,true);
             Text(x,y+57,365,76,"CRICKET",69,Gold,false,true);
-            Box(x+4,y+141,58,5,White,3,sunset);
-            Text(x+4,y+158,370,28,"Tap at the bounce. Perfect timing hits six.",16,White);
+            Box(x+4,y+141,58,4,Gold,2);
+            Text(x+4,y+158,370,28,"Pick a shot. Tap in gold for extra power.",16,White);
             Text(x+3,y+198,80,45,"OVERS",14,White);
             for(int i=0;i<Lengths.Length;i++)
             {
                 int n=Lengths[i];
                 float left=x+76+i*56;
                 bool chosen=Session.Overs==n;
-                Box(left,y+198,51,45,chosen?Gold:White,14);
+                Box(left,y+198,51,45,chosen?Gold:Paper,9);
                 Text(left,y+198,51,45,n.ToString(),18,Night,true);
                 if(GUI.Button(new Rect(left,y+198,51,45),GUIContent.none,GUIStyle.none)) Match.ChooseOvers(n);
             }
@@ -172,7 +206,7 @@ namespace Polo.Cricket
         static string EventName(QuickOver g)
         {
             if(g.Frame<QuickOver.Contact)
-                return g.TapFrame.HasValue?"LOCKED":g.Returning?"TAP ON RETURN":Mathf.Abs((float)g.Marker)<=6?"TAP NOW":"GET READY";
+                return g.TapFrame.HasValue?"LOCKED":!g.CanSwing?(g.Choice.HasValue?"SHOT READY":"PICK A SHOT"):g.Returning?"TAP ON RETURN":Mathf.Abs((float)g.Marker)<=6?"TAP NOW":g.Choice.HasValue?"SHOT READY":"GET READY";
             if(g.Caught) return g.Frame<g.Decision?"IN THE AIR":g.Edge?"CAUGHT BEHIND":"CAUGHT";
             if(g.RunOut) return "RUN OUT";
             if(g.Running && g.Frame<g.Decision)
@@ -180,7 +214,7 @@ namespace Polo.Cricket
                 if(g.Play.Dropped && !g.Dropped) return "IN THE AIR";
                 return g.SecondCall.HasValue?"RUNNING TWO":g.CanRun?"TAP FOR TWO":g.Dropped?"DROPPED!":"HOLDING ONE";
             }
-            return g.Wicket?"BOWLED":g.LastRuns==0?"DOT BALL":g.LastRuns==6?"SIX!":g.LastRuns==4?"FOUR!":g.LastRuns==2?"TWO RUNS":"ONE RUN";
+            return g.Wicket?"BOWLED":g.WrongShot?"WRONG SHOT":g.LastRuns==0?"DOT BALL":g.LastRuns==6?"SIX!":g.LastRuns==4?"FOUR!":g.LastRuns==2?"TWO RUNS":"ONE RUN";
         }
 
         // Lower third. Team colours follow the two kits. Only completed balls
@@ -278,6 +312,7 @@ namespace Polo.Cricket
             if (Button(w-79,12,67,"II")) Session.Back();
             if (Button(w-164,12,78,"Crowd")) Session.Inspect(true);
             if (game.LastDelivery!=null && !Tall && Button(w-256,12,85,"Replay")) Session.Inspect(false);
+            if(game.CanChoose) ShotPanel(game);
             Broadcast(game);
         }
 

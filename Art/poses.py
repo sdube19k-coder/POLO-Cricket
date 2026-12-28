@@ -6,6 +6,21 @@ from motion import RELEASE, V, ease, flight, joint, swing
 
 
 from strokes import axes
+from curves import spline
+
+# Angles are measured from vertical in the delivery plane. The bowling arm
+# trails the front arm, then crosses the shoulder at release without a pause.
+delivery_arc = spline([
+    (1, -279), (10, -256), (18, -226), (25, -164), (32, -92),
+    (36, -46), (39, -5.69), (43, 55), (50, 143), (59, 191),
+    (75, 157), (95, 171), (168, 171),
+])
+guide_arm = spline([
+    (1, -0.16, -0.47), (10, -0.43, -0.10), (20, -0.43, 0.36),
+    (26, -0.28, 0.56), (32, -0.40, 0.23), (39, -0.23, -0.42),
+    (48, 0.29, -0.44), (63, 0.14, -0.60), (90, -0.10, -0.58),
+    (168, -0.10, -0.58),
+])
 
 
 def player(f, batting, shot=None):
@@ -67,33 +82,22 @@ def player(f, batting, shot=None):
         )
 
     else:
-        # Short delivery stride with planted lead foot and trailing leg recovery.
-        drive = ease(f, 7, 35)
-        follow = ease(f, 39, 71)
+        # Front-foot contact precedes release. Each shoe remains planted
+        # until its own swing phase, including the step through after release.
+        approach = ease(f, 1, 14)
+        drive = ease(f, 12, 35)
+        follow = ease(f, 39, 67)
         lead = 19.04 - 1.86 * drive
-        trail = 18.10 - 1.83 * follow
+        trail = 20.0 - 1.90 * approach - 1.83 * follow
         height = 0.083 + sqrt(0.87**2 - ((lead - trail) / 2) ** 2)
-        hips = V((0.61, (lead + trail) / 2, height))
-        yaw = radians(180 - 36 * sin(pi * drive) + 42 * follow)
-        fold = ease(f, 39, 62) - 0.75 * ease(f, 65, 111)
-        lean = V((0, -0.09 - 0.28 * fold, 0.49 - 0.18 * fold))
-        arc = radians(
-            -185
-            + 370 * ease(f, 27, 51)
-            - 43 * (1 - ease(f, 1, 27))
-            + 31 * (ease(f, 51, 68) - ease(f, 68, 106))
-        )
-        hand = V(
-            (
-                0.44,
-                hips.y + lean.y + 0.70 * sin(-arc),
-                hips.z + lean.z + 0.70 * cos(arc),
-            )
-        )
-        hand += V((0, 0.071, 0.214)) * (ease(f, 28, 39) - ease(f, 39, 52))
-        if f == RELEASE:
-            hand = flight(RELEASE)
-        ball = hand if f <= RELEASE else flight(f)
+        load = sin(pi * drive)
+        hips = V((0.61 + 0.048 * load, (lead + trail) / 2, height - 0.072 * load))
+        yaw = radians(180 - 42 * load + 37 * sin(pi * follow))
+        fold = ease(f, 39, 56) - 0.82 * ease(f, 57, 88)
+        lean = V((0.053 * load - 0.10 * fold, -0.09 - 0.29 * fold, 0.49 - 0.13 * fold))
+        arc = radians(delivery_arc(f)[0])
+        guide_y, guide_z = guide_arm(f)
+        ball = flight(max(f, RELEASE))
 
     chest = hips + lean
     right = V((cos(yaw), -sin(yaw), 0))
@@ -166,7 +170,9 @@ def player(f, batting, shot=None):
         if batting:
             shoulder.z += s * (0.033 * load - 0.055 * shift + 0.075 * push)
         if not batting and s > 0:
-            shoulder.z += 0.23 * (ease(f, 29, 39) - ease(f, 39, 50))
+            shoulder.z += 0.23 * (ease(f, 25, 39) - ease(f, 39, 53))
+        elif not batting:
+            shoulder.z += 0.095 * load - 0.10 * fold
         if batting:
             lift = (
                 sin(pi * (step / 0.32 if shot == "Pull" else step))
@@ -188,33 +194,24 @@ def player(f, batting, shot=None):
             wrist = grip + shaft * 0.062 * s
             pole = V((-0.4, -s, -0.65))
         else:
-            shift = ease(f, 7, 35) if s < 0 else ease(f, 39, 71)
-            foot = V(
-                (
-                    0.61 - 0.15 * s,
-                    lead if s < 0 else trail,
-                    0.083 + 0.24 * sin(pi * shift),
-                )
-            )
-            toe = face * 0.16
-            wrist = (
-                hand
-                if s > 0
-                else shoulder
-                + V(
-                    (
-                        0.18,
-                        -0.32,
-                        0.56 - 1.09 * ease(f, 18, 42) - 0.57 * (1 - ease(f, 1, 21)),
-                    )
-                )
-            )
-            pole = V((s, 0.4, -1))
-            if s > 0 and f != RELEASE:
-                delta = hand - shoulder
-                wrist = hand = shoulder + delta.normalized() * min(0.719, delta.length)
+            shift = drive if s < 0 else approach + follow
+            lift = abs(sin(pi * shift))
+            foot = V((0.61 - 0.15 * s, lead if s < 0 else trail,
+                      0.083 + (0.33 if s < 0 else 0.26) * lift))
+            toe = V((0.023 * s, -0.16, -0.089 * lift))
+            if s > 0:
+                # Keep the elbow soft during the gather and extend through release.
+                length = 0.45 + 0.264 * ease(f, 9, 35) - 0.105 * ease(f, 48, 68)
+                wrist = shoulder + V((-0.098 * load, -length*sin(arc), length*cos(arc)))
+                wrist.x -= 0.007
+                if f == RELEASE:
+                    wrist = flight(RELEASE)
                 if f < RELEASE:
-                    ball = hand
+                    ball = wrist
+                pole = V((-1, 0.14, -0.12))
+            else:
+                wrist = shoulder + V((0.13 + 0.066 * load, guide_y, guide_z))
+                pole = V((1, 0.35, -0.35))
         knee = joint(hip, foot, toe + V((0, 0, 0.04)), 0.455)
         elbow = joint(shoulder, wrist, pole, 0.36)
         segment(side + "Thigh", hip, knee, 0.104, "ink")
@@ -257,7 +254,7 @@ def player(f, batting, shot=None):
             side + "Glove",
             wrist - (shaft if batting else up) * 0.072,
             wrist + (shaft if batting else up) * 0.072,
-            0.061,
+            0.061 if batting else 0.047,
             "ivory" if batting else "skin",
         )
     if not batting:

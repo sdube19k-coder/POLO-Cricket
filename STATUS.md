@@ -117,3 +117,11 @@ Each run-up gets a tracking shot until source frame 28. The batting view settles
 All five match lengths, both Windows scripted games and the Android package checks passed. The connected Samsung reported landscape at 2340 x 1080. The gallery uses game-only Windows captures of the run-up and boundary crowd. All 19 README gallery links were checked.
 
 Device follow-up: Unity on Android rejected MaterialPropertyBlock allocation in the StandCrowd component constructor. Moved it to Build, after AddComponent. Rebuilt and installed the APK, then checked the landscape menu and bowler camera on the connected Samsung. No Unity errors appeared in the new process during the check.
+
+## Five-second assisted batting
+
+MatchSession enables a five-second delivery window from the start of each run-up to contact. The shot panel and optional timing tap use separate input regions. Choosing the matching stroke alone produces a controlled shot, while a timed tap can add power. A mismatch swings through the wrong line. After contact the runners, fielders, ball and broadcast camera share a clock. A single takes 2.5 seconds and a second run takes 2.8 seconds. The batters accelerate, brake and pivot through the crease. Catches and boundaries also play at a slower pace. Original-speed QuickOver instances are available to the low-level simulation tests. The Windows verification uses a controlled capture clock.
+
+The bowler uses a two-step approach, weighted gather, splined arm paths, front-foot brace and follow-through. The close camera tracks the revised stride. Arm and leg lengths, release and impact passed the Blender source and FBX roundtrip checks. The rebuilt Drive.blend and Drive.fbx carry this motion. Older Blender previews are historical references. The menu and in-match buttons use a consistent navy, ivory and gold palette.
+
+The guided timing tests passed at 30, 60 and 120 simulated FPS. Both Windows scripted matches passed with the revised running pace.

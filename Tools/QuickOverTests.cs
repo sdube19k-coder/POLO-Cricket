@@ -180,6 +180,32 @@ class QuickOverTests
             selection.Start(Mode.Challenge,73);
             Check(selection.Game.Limit==18);
         }
+        foreach(int fps in new[]{30,60,120})
+        for(int seed=0;seed<24;seed++)
+        {
+            var guided=new MatchSession();
+            guided.Start(Mode.Quick,seed);
+            var game=guided.Game;
+            game.Choose(game.Ball.Shot);
+            for(int tick=0;tick<5*fps-1;tick++) guided.Advance(1.0/fps,false);
+            Check(game.CanChoose && game.Frame<84 && game.TimeLeft<.035);
+            guided.Advance(1.0/fps+.00001,false);
+            Check(game.Frame>=84 && !game.CanChoose && game.Play!=null);
+            Check(game.ClockRate==(game.Running ? 10 : game.Caught ? 24 : 36));
+            if(game.Running)
+            {
+                for(int tick=0;tick<2*fps;tick++) guided.Advance(1.0/fps,false);
+                Check(game.Frame>103.99 && game.Frame<104.01 && game.CanRun);
+                Check(game.Crossing(87)==0 && game.Crossing(112)==1);
+                Check(game.Crossing(88)<.04 && game.Crossing(111)>.96);
+            }
+            guided.Start(Mode.Quick,seed);
+            game=guided.Game;
+            game.Choose(game.Ball.Shot==Stroke.Pull?Stroke.Cover:Stroke.Pull);
+            guided.Advance(5.01,false);
+            Check(game.WrongShot && game.Missed && game.Runs==0);
+        }
+        Console.WriteLine("Five second window, shot choice, assisted and mismatched swings passed");
         var session = new MatchSession();
         session.Start(Mode.Chase);
         session.Back();
@@ -188,30 +214,30 @@ class QuickOverTests
         session.Back();
         for (int i = 0; i < 2; i++)
         {
-            session.Advance((session.Game.Ball.BounceFrame - session.Game.Frame) / session.Game.Pace, true);
-            session.Advance((85-session.Game.Frame)/session.Game.Pace, false);
+            session.Advance((session.Game.Ball.BounceFrame - session.Game.Frame) / session.Game.MeterRate, true);
+            session.Advance(session.Game.TimeLeft+.01, false);
             double frozen = session.Game.Frame;
             session.Inspect(false);
             Check(session.Screen == ScreenState.Replay && session.View.Frame == 32);
-            session.Advance(4, false);
+            session.Advance(16, false);
             Check(session.Game.Frame == frozen && session.Game.Balls == i + 1);
             session.Inspect(true);
             session.Advance(8, true);
             session.Back();
             Check(session.Game.Frame == frozen);
-            session.Advance(70/session.Game.Pace, false);
+            session.Advance(70.0/36, false);
         }
         Check(session.Game.Won && session.Screen == ScreenState.Result && session.Game.Balls == 2);
         session.Back();
         Check(session.Screen == ScreenState.Home);
         session.Start(Mode.Challenge);
-        session.Advance(100, false);
+        session.Advance(140, false);
         Check(session.Game.Wickets == 6 && session.Game.Finished);
         session.Start(Mode.Challenge);
         for (int i = 0; i < 18; i++)
         {
-            session.Advance((session.Game.Ball.BounceFrame - session.Game.Frame) / session.Game.Pace, true);
-            session.Advance((155-session.Game.Frame)/session.Game.Pace, false);
+            session.Advance((session.Game.Ball.BounceFrame - session.Game.Frame) / session.Game.MeterRate, true);
+            session.Advance(session.Game.TimeLeft+71.0/36, false);
         }
         Check(session.Game.Finished && session.Game.Runs == 108);
         var straight = new QuickOver(3);

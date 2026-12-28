@@ -171,6 +171,13 @@ def kit(rig, batting, palette):
                 )
             band(side + "Glove", "ink", 0.18, 0.08, 0.065, 0.065)
             band(side + "Glove", trim, 0.18, 0.026, 0.066, 0.066)
+        else:
+            # Curl fingers around the seam and oppose them with the thumb.
+            key = side + "Glove"
+            for finger in range(4):
+                oval(key, "skin", (-0.025 + finger*0.018, 0.67, 0.035),
+                     (0.011, 0.18, 0.029))
+            oval(key, "skin", (0.043*sign, 0.41, 0.039), (0.016, 0.17, 0.025))
         # Facial planes and details remain aligned with the cranium.
         oval("Face", "skin", (0.101 * sign, 0.43, 0), (0.019, 0.105, 0.022))
         oval(

@@ -150,6 +150,9 @@ for label, pos, target in [
     cam.data.ortho_scale = 3.35
 scene.camera = bpy.data.objects["Front"]
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / "Art/Drive.blend"))
+if "--model-only" in sys.argv:
+    print("Model and scene exported")
+    sys.exit(0)
 for label, frames in [
     ("Side", [1, 71, 84, 104]),
     ("Front", [79, 84, 89]),

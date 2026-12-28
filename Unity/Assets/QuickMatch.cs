@@ -22,7 +22,7 @@ namespace Polo.Cricket
         StandCrowd crowd;
         FieldTeam team;
         ScreenState previous;
-        public bool RunUp => Session.Screen==ScreenState.Playing && Session.Game.Frame<28;
+        public bool RunUp => Session.Screen==ScreenState.Playing && Session.Game.Frame<34;
         public bool Celebration => Session.Screen==ScreenState.Playing &&
             Session.Game.LastRuns>=4 && Session.Game.Frame>=134;
 
@@ -86,16 +86,17 @@ namespace Polo.Cricket
         {
             if (Input.GetKeyDown(KeyCode.Escape)) { Session.Back(); return; }
             bool swing = Input.GetKeyDown(KeyCode.Space);
+            if(Session.Screen==ScreenState.Playing)
+                for(int i=0;i<3;i++)
+                    if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) Session.Game.Choose((Stroke)i);
             if (Input.touchCount > 0)
             {
                 Touch touch = Input.GetTouch(0);
-                swing |= touch.phase == TouchPhase.Began && hud.InPlayArea(touch.position);
+                swing |= touch.phase == TouchPhase.Began && !hud.PickShot(touch.position) && hud.InPlayArea(touch.position);
             }
-            else if (Input.GetMouseButtonDown(0)) swing |= hud.InPlayArea(Input.mousePosition);
-            // Let the opener and boundary cutaway breathe. Never change the
-            // delivery speed or the tap window once the batting camera takes over.
-            float speed=RunUp && Session.Game.Balls%6==0 ? .48f : Celebration ? .42f : 1;
-            Session.Advance(Mathf.Min(Time.deltaTime, .1f)*speed, swing);
+            else if (Input.GetMouseButtonDown(0)) swing |= !hud.PickShot(Input.mousePosition) && hud.InPlayArea(Input.mousePosition);
+            // The delivery clock owns slow motion. UI input stays in real time.
+            Session.Advance(Mathf.Min(Time.deltaTime, .1f), swing);
             if (Session.Screen == ScreenState.Result && previous != ScreenState.Result &&
                 Session.Mode == Mode.Challenge && Session.Game.Runs > Best)
             {
@@ -114,7 +115,7 @@ namespace Polo.Cricket
             if (!delivery.Running)
             {
                 if (!batter.gameObject.activeSelf) batter.gameObject.SetActive(true);
-                Sample(batter, delivery.BatFrame, delivery.Ball.Shot);
+                Sample(batter, delivery.BatFrame, delivery.StrokeToPlay);
             }
             float after = (float)(delivery.Frame - QuickOver.Contact);
             Vector3 ball = BallPosition;
@@ -130,12 +131,16 @@ namespace Polo.Cricket
                 path.Incoming(delivery.Frame,out double x,out double z,out double y);
                 ball = contact + forward*(float)z + side*(float)x + Vector3.up*(float)y;
             }
+            // The FBX marker is centred on the wrist. Seat the visible ball
+            // between the palm and fingertips until it leaves the hand.
+            if(delivery.Frame<39)
+                ball+=(side*.032f-forward*.06f+Vector3.up*.009f)*Mathf.SmoothStep(1,0,((float)delivery.Frame-35)/4);
             ball = team.Pose(delivery,ball);
             if (delivery.Running && batter.gameObject.activeSelf) batter.gameObject.SetActive(false);
             liveBall.position = ball;
             // Compensate for perspective on a phone without changing the contact radius.
             float far = Mathf.InverseLerp(1, 14, Vector3.Distance(contact,ball));
-            liveBall.localScale = Vector3.one * (.072f + (RunUp ? 0 : far*.13f));
+            liveBall.localScale = Vector3.one * (.072f + (delivery.Frame<39 ? 0 : far*.13f*Mathf.InverseLerp(39,44,(float)delivery.Frame)));
 
             bool watching = Session.Screen == ScreenState.Crowd;
             // The audience camera can linger on the previous reaction between deliveries.
@@ -193,9 +198,9 @@ namespace Polo.Cricket
             // Broadcast cuts avoid sweeping the camera through the pitch.
             if(RunUp)
             {
-                float u=(float)Session.Game.Frame/28;
-                Vector3 mark=contact+forward*(17.95f-.52f*u)+side*.17f;
-                eye=mark-forward*3.7f+side*(2.95f-.85f*u)+Vector3.up*.92f;
+                float u=(float)Session.Game.Frame/34;
+                Vector3 mark=contact+forward*(18.74f-1.64f*u)+side*.17f;
+                eye=mark-forward*4.15f+side*(2.75f-.45f*u)+Vector3.up*.92f;
                 target=mark+Vector3.up*.51f;
             }
             if(Celebration || Session.Screen==ScreenState.Crowd)

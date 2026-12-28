@@ -1,8 +1,8 @@
 # POLO Cricket
 
-A fast, offline batting game in Unity. Choose 1, 3, 5, 10 or 20 overs. Bat first for a high score or chase 12 runs per over. The separate three-over Challenge keeps a personal best.
+An offline batting game in Unity. Choose 1, 3, 5, 10 or 20 overs. Bat first for a high score or chase 12 runs per over. The separate three-over Challenge keeps a personal best.
 
-![Late-over field and broadcast score strip](Review/Player/DeepField.png)
+![Five-second shot selection](Review/Player/Selection.png)
 
 ## How to play
 
@@ -10,10 +10,11 @@ Hold the phone in landscape with either edge up. Choose **Overs** before selecti
 
 The opening shot tracks the bowler before the batting view takes over ahead of release. A four or six cuts to the cheering stands. Tap **Crowd** during play for a longer moving view and **Back** to resume the same delivery.
 
-1. **Watch the bounce.** The meter shows the pace, line and length. Tap, click or press Space when the white marker reaches gold for six. If you miss the first pass without tapping, the marker turns cyan and sweeps back through gold once. Tap on the return for another chance at six. Your first swing locks the shot. The batter selects a straight drive, cover drive or pull.
-2. **Read the field.** A less precise shot can go for four or stay in play. The first run starts automatically. When **Tap for two** appears, tap again to turn back. A deep fielder gives you more time. Against a close fielder, keep the single.
-3. **Beat the throw.** A late return to the crease loses a wicket. The completed first run still counts. An early mistimed shot can carry to a diving fielder. A late edge can go to the keeper. Watch for **Dropped!** when a fielder only gets fingertips to the ball. Cover can still pick it up and throw down the stumps.
-4. **Review the play.** Pause with the top-right button or Escape. Replay and Crowd freeze the live match clock. Choose 30 or 60 FPS on the home screen. Only challenge best scores are saved locally.
+1. **Choose a stroke.** Every delivery takes five seconds from the start of the run-up to bat contact. Pick Straight drive, Cover drive or Pull shot on the right, or use keys 1, 2 or 3. The recommended stroke matches the delivery. Choose it and the batter swings automatically for a controlled shot. You can switch until you commit a timing tap.
+2. **Add power if you want.** After release, tap the field, click or press Space in the gold zone for a six. The marker returns through gold once if you wait. A timing tap locks the swing. If you skip the shot buttons, a timing tap uses the recommended stroke. Leaving both controls alone lets the ball through. At contact the camera follows the play.
+3. **Read the field.** A less precise shot can go for four or stay in play. The first run starts automatically and takes 2.5 seconds once the batters set off. The return sprint takes 2.8 seconds. When **Tap for two** appears, tap again to turn back. A deep fielder gives you more time. Against a close fielder, keep the single.
+4. **Beat the throw.** A late return to the crease loses a wicket. The completed first run still counts. An early mistimed shot can carry to a diving fielder. A late edge can go to the keeper. Watch for **Dropped!** when a fielder only gets fingertips to the ball. Cover can still pick it up and throw down the stumps.
+5. **Review the play.** Pause with the top-right button or Escape. Replay and Crowd freeze the live match clock. Choose 30 or 60 FPS on the home screen. Only challenge best scores are saved locally.
 
 ## Reading the field and score
 
@@ -28,6 +29,8 @@ Choose **Full scorecard** from pause or the result screen to see each batter’s
 | Match length | Bowling approach |
 | --- | --- |
 | ![Overs selector](Review/Player/Home.png) | ![Bowler run-up](Review/Player/Bowler.png) |
+| **Shot selection** | **Late overs** |
+| ![Recommended shot](Review/Player/Selection.png) | ![Late over field](Review/Player/DeepField.png) |
 | **Boundary reaction** | **Crowd camera** |
 | ![Supporters after a six](Review/Player/Celebration.png) | ![Moving crowd view](Review/Player/Stands.png) |
 | **Opening field** | **Chase after a cover drive** |
